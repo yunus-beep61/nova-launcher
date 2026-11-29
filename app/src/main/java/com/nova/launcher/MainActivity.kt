@@ -5,11 +5,7 @@ import android.graphics.*
 import android.graphics.drawable.GradientDrawable
 import android.os.*
 import android.provider.Settings
-import android.text.SpannableString
-import android.text.Spanned
 import android.text.TextUtils
-import android.text.style.ForegroundColorSpan
-import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
 import android.view.*
 import android.view.animation.DecelerateInterpolator
@@ -40,7 +36,8 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var rootLayout: FrameLayout
     private lateinit var backdropView: StudioBackdropView
-    private lateinit var brandTitleView: TextView
+    private lateinit var brandTopText: TextView
+    private lateinit var brandSubText: TextView
     private lateinit var clockView: TickClockView
     private lateinit var greetingText: TextView
     private lateinit var dateText: TextView
@@ -56,12 +53,19 @@ class MainActivity : AppCompatActivity() {
     private var isNightTheme = true
     private var currentPresetIndex = 0
 
+    private data class ThemePreset(
+        val name: String,
+        val bgColors: IntArray,
+        val accent: Int,
+        val glowCenter: Int
+    )
+
     private val presets = listOf(
-        Triple("Nova Stüdyo", intArrayOf(0xFF0A2432.toInt(), 0xFF0A1620.toInt(), 0xFF070D14.toInt()), 0xFF2DD4BF.toInt()),
-        Triple("Gece Mavisi", intArrayOf(0xFF172554.toInt(), 0xFF0B132B.toInt(), 0xFF050811.toInt()), 0xFF38BDF8.toInt()),
-        Triple("Zümrüt Akşam", intArrayOf(0xFF064E3B.toInt(), 0xFF082026.toInt(), 0xFF050B0E.toInt()), 0xFF34D399.toInt()),
-        Triple("Derin Mor", intArrayOf(0xFF2E1065.toInt(), 0xFF130929.toInt(), 0xFF07050E.toInt()), 0xFFA78BFA.toInt()),
-        Triple("Gündüz Ferahlığı", intArrayOf(0xFFE0F2FE.toInt(), 0xFFF0F9FF.toInt(), 0xFFE2E8F0.toInt()), 0xFF0284C7.toInt())
+        ThemePreset("Nova Stüdyo", intArrayOf(0xFF0A2432.toInt(), 0xFF0A1620.toInt(), 0xFF070D14.toInt()), 0xFF2DD4BF.toInt(), 0x452DD4BF),
+        ThemePreset("Gece Mavisi", intArrayOf(0xFF172554.toInt(), 0xFF0B132B.toInt(), 0xFF050811.toInt()), 0xFF38BDF8.toInt(), 0x4538BDF8),
+        ThemePreset("Zümrüt Akşam", intArrayOf(0xFF064E3B.toInt(), 0xFF082026.toInt(), 0xFF050B0E.toInt()), 0xFF34D399.toInt(), 0x4534D399),
+        ThemePreset("Derin Mor", intArrayOf(0xFF2E1065.toInt(), 0xFF130929.toInt(), 0xFF07050E.toInt()), 0xFFA78BFA.toInt(), 0x45A78BFA),
+        ThemePreset("Gündüz Ferahlığı", intArrayOf(0xFFE0F2FE.toInt(), 0xFFF0F9FF.toInt(), 0xFFE2E8F0.toInt()), 0xFF0284C7.toInt(), 0x250284C7)
     )
 
     private val clockRunnable = object : Runnable {
@@ -152,7 +156,6 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(34), dp(22), dp(34), dp(14))
         }
 
-        // 1. ÜST BAR (Nova Launcher Logosu + 60 Çentikli Saat + Karşılama + Hava Durumu + Butonlar)
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -163,22 +166,28 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
-        brandTitleView = TextView(this).apply {
-            val raw = "Nova\nLauncher"
-            val span = SpannableString(raw)
-            span.setSpan(ForegroundColorSpan(0xFF2DD4BF.toInt()), 0, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            span.setSpan(RelativeSizeSpan(0.76f), 5, raw.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            text = span
-            textSize = 21f
-            lineSpacingMultiplier = 0.92f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+        val brandBox = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply { marginEnd = dp(18) }
         }
-        topBar.addView(brandTitleView)
+        brandTopText = TextView(this).apply {
+            text = "Nova"
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF2DD4BF.toInt())
+        }
+        brandSubText = TextView(this).apply {
+            text = "Launcher"
+            textSize = 15f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+        }
+        brandBox.addView(brandTopText)
+        brandBox.addView(brandSubText)
+        topBar.addView(brandBox)
 
         clockView = TickClockView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(78), dp(78))
@@ -262,7 +271,6 @@ class MainActivity : AppCompatActivity() {
             ).apply { topMargin = dp(12); bottomMargin = dp(12) }
         })
 
-        // 2. HIZLI ERİŞİM ŞERİDİ (Marka Renkli Büyük Kartlar)
         featuredLabel = TextView(this).apply {
             text = "HIZLI ERİŞİM"
             textSize = 12f
@@ -286,7 +294,6 @@ class MainActivity : AppCompatActivity() {
         }
         mainColumn.addView(featuredRecycler)
 
-        // 3. UYGULAMALAR BAŞLIĞI
         val appsHeaderRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -306,7 +313,6 @@ class MainActivity : AppCompatActivity() {
         appsHeaderRow.addView(appsHeaderText)
         mainColumn.addView(appsHeaderRow)
 
-        // 4. 10 SÜTUNLU PARLAYAN UYGULAMA IZGARASI
         appsRecycler = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@MainActivity, 10)
             clipChildren = false
@@ -351,7 +357,7 @@ class MainActivity : AppCompatActivity() {
             ).apply { marginStart = dp(8) }
 
             setOnFocusChangeListener { v, hasFocus ->
-                val accent = presets[currentPresetIndex].third
+                val accent = presets[currentPresetIndex].accent
                 v.background = if (hasFocus) {
                     makeCardBg(0xFF1A3A4A.toInt(), accent, 12, strokeDp = 2)
                 } else {
@@ -394,25 +400,22 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun applyTheme() {
-        val (_, gradColors, accent) = presets[currentPresetIndex]
+        val theme = presets[currentPresetIndex]
         isNightTheme = currentPresetIndex != 4
         rootLayout.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
-            gradColors
+            theme.bgColors
         )
-        backdropView.glowColor = accent
+        backdropView.glowColor = theme.accent
+        backdropView.glowCenterColor = theme.glowCenter
         backdropView.isDark = isNightTheme
         backdropView.invalidate()
 
-        clockView.accentColor = accent
+        clockView.accentColor = theme.accent
         clockView.isDark = isNightTheme
 
-        val raw = "Nova\nLauncher"
-        val span = SpannableString(raw)
-        span.setSpan(ForegroundColorSpan(accent), 0, 4, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        span.setSpan(RelativeSizeSpan(0.76f), 5, raw.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        brandTitleView.text = span
-        brandTitleView.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
+        brandTopText.setTextColor(theme.accent)
+        brandSubText.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
 
         greetingText.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
         dateText.setTextColor(if (isNightTheme) 0xFF94A3B8.toInt() else 0xFF475569.toInt())
@@ -482,7 +485,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // --- RENKLİ HIZLI ERİŞİM KARTLARI ---
     private inner class FeaturedAdapter(private val items: List<TvAppInfo>) :
         RecyclerView.Adapter<FeaturedAdapter.VH>() {
 
@@ -534,7 +536,7 @@ class MainActivity : AppCompatActivity() {
             holder.row.scaleY = 1.0f
 
             holder.row.setOnFocusChangeListener { v, hasFocus ->
-                val accent = presets[currentPresetIndex].third
+                val accent = presets[currentPresetIndex].accent
                 if (hasFocus) {
                     v.background = makeGradientCardBg(cardGrad, accent, 14, 2)
                     holder.title.setTextColor(accent)
@@ -550,7 +552,6 @@ class MainActivity : AppCompatActivity() {
         override fun getItemCount(): Int = items.size
     }
 
-    // --- 10 SÜTUNLU PARLAYAN UYGULAMA IZGARASI ---
     private inner class AppsGridAdapter(private val items: List<TvAppInfo>) :
         RecyclerView.Adapter<AppsGridAdapter.VH>() {
 
@@ -615,7 +616,7 @@ class MainActivity : AppCompatActivity() {
             holder.card.scaleY = 1.0f
 
             holder.card.setOnFocusChangeListener { v, hasFocus ->
-                val accent = presets[currentPresetIndex].third
+                val accent = presets[currentPresetIndex].accent
                 if (hasFocus) {
                     v.background = makeGradientCardBg(
                         intArrayOf(0xFF1D3B4C.toInt(), 0xFF132938.toInt()),
@@ -638,7 +639,6 @@ class MainActivity : AppCompatActivity() {
         override fun getItemCount(): Int = items.size
     }
 
-    // --- 60 ÇENTİKLİ PARLAYAN KADRAN SAAT ---
     private class TickClockView(context: Context) : View(context) {
         var accentColor: Int = 0xFF2DD4BF.toInt()
         var isDark: Boolean = true
@@ -697,9 +697,9 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // --- STÜDYO ARKA PLAN DEKORU (TURKUAZ SPOT IŞIĞI + SAĞ ALT TV & KUTU) ---
     private class StudioBackdropView(context: Context) : View(context) {
         var glowColor: Int = 0xFF2DD4BF.toInt()
+        var glowCenterColor: Int = 0x452DD4BF
         var isDark: Boolean = true
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -708,13 +708,10 @@ class MainActivity : AppCompatActivity() {
             val w = width.toFloat()
             val h = height.toFloat()
 
-            // Sol üst güçlü turkuaz stüdyo spot ışığı
-            val glowAlpha = if (isDark) 0x42 else 0x22
-            val centerGlow = (glowColor and 0x00FFFFFF) or (glowAlpha shl 24)
             paint.style = Paint.Style.FILL
             paint.shader = RadialGradient(
                 w * 0.08f, h * 0.12f, w * 0.42f,
-                intArrayOf(centerGlow, 0x00000000),
+                intArrayOf(glowCenterColor, 0x00000000),
                 null, Shader.TileMode.CLAMP
             )
             canvas.drawCircle(w * 0.08f, h * 0.12f, w * 0.42f, paint)
@@ -722,7 +719,6 @@ class MainActivity : AppCompatActivity() {
 
             if (!isDark) return
 
-            // Sağ alt minimal TV ve medya kutusu silueti
             val tvW = w * 0.21f
             val tvH = tvW * 0.56f
             val tvLeft = w - tvW - 44f
