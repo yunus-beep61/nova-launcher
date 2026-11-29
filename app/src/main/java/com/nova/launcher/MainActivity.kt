@@ -116,13 +116,14 @@ fun NovaLauncherApp() {
     }
     val featured = remember(apps) { apps.filter { it.isFeatured } }
 
+    // 4K çözünürlükte GPU overdraw'u önlemek için tek katmanlı arka plan
     Box(
         Modifier
             .fillMaxSize()
-            .background(colors.backgroundBrush)
+            .background(if (colors.isDark) Color(0xFF091620) else Color(0xFFF1F5F9))
             .padding(horizontal = 36.dp, vertical = 22.dp)
     ) {
-        // Hafif, GPU dostu statik arka plan çizimi
+        // GPU dokusu olarak önbelleğe alınan statik stüdyo dekoru
         StaticStudioBackdrop(colors = colors)
 
         Column(Modifier.fillMaxSize()) {
@@ -179,7 +180,7 @@ fun NovaLauncherApp() {
                     letterSpacing = 0.6.sp
                 )
                 Text(
-                    text = "NOVA TV",
+                    text = "NOVA TV • 4K",
                     color = colors.secondaryText.copy(alpha = 0.5f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -213,11 +214,15 @@ fun NovaLauncherApp() {
 
 @Composable
 private fun StaticStudioBackdrop(colors: NovaColors) {
-    // Kaydırma sırasında yeniden çizilmemesi için izole edilmiş statik katman
-    Canvas(Modifier.fillMaxSize()) {
+    // CompositingStrategy.Offscreen sayesinde 4K kaydırmada bu katman tekrar çizilmez!
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    ) {
         drawCircle(
-            color = colors.accentGlowColor.copy(alpha = 0.14f),
-            radius = size.width * 0.28f,
+            color = colors.accentGlowColor.copy(alpha = 0.16f),
+            radius = size.width * 0.25f,
             center = Offset(size.width * 0.08f, size.height * 0.12f)
         )
 
@@ -228,26 +233,26 @@ private fun StaticStudioBackdrop(colors: NovaColors) {
             val tvTop = size.height - tvH - 28.dp.toPx()
 
             drawRoundRect(
-                color = Color(0xFF132433).copy(alpha = 0.5f),
+                color = Color(0xFF132433),
                 topLeft = Offset(tvLeft, tvTop),
                 size = Size(tvW, tvH),
                 cornerRadius = CornerRadius(10.dp.toPx())
             )
             drawRoundRect(
-                color = Color(0xFF284359).copy(alpha = 0.4f),
+                color = Color(0xFF284359),
                 topLeft = Offset(tvLeft, tvTop),
                 size = Size(tvW, tvH),
                 cornerRadius = CornerRadius(10.dp.toPx()),
                 style = Stroke(width = 2.dp.toPx())
             )
             drawLine(
-                color = Color(0xFF284359).copy(alpha = 0.45f),
+                color = Color(0xFF284359),
                 start = Offset(tvLeft + tvW * 0.25f, tvTop + tvH),
                 end = Offset(tvLeft + tvW * 0.18f, tvTop + tvH + 18.dp.toPx()),
                 strokeWidth = 3.dp.toPx()
             )
             drawLine(
-                color = Color(0xFF284359).copy(alpha = 0.45f),
+                color = Color(0xFF284359),
                 start = Offset(tvLeft + tvW * 0.75f, tvTop + tvH),
                 end = Offset(tvLeft + tvW * 0.82f, tvTop + tvH + 18.dp.toPx()),
                 strokeWidth = 3.dp.toPx()
@@ -257,7 +262,7 @@ private fun StaticStudioBackdrop(colors: NovaColors) {
             val boxLeft = tvLeft + tvW * 0.36f
             val boxTop = tvTop + tvH + 8.dp.toPx()
             drawRoundRect(
-                color = Color(0xFF1B3142).copy(alpha = 0.8f),
+                color = Color(0xFF1B3142),
                 topLeft = Offset(boxLeft, boxTop),
                 size = Size(boxW, boxH),
                 cornerRadius = CornerRadius(4.dp.toPx())
@@ -524,6 +529,7 @@ private fun FeaturedAppBannerCard(
                 bitmap = app.icon,
                 contentDescription = app.label,
                 contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.Low,
                 modifier = Modifier
                     .size(38.dp)
                     .clip(CircleShape)
@@ -643,7 +649,6 @@ private fun AppCardItem(
 ) {
     var focused by remember { mutableStateOf(false) }
 
-    // Tek katmanlı hafif kart çizimi (kaydırmada 60 FPS akıcılık sağlar)
     Column(
         modifier
             .background(if (focused) colors.cardFocusedSurface else colors.cardSurface, CardShape)
@@ -664,6 +669,7 @@ private fun AppCardItem(
                 bitmap = app.icon,
                 contentDescription = app.label,
                 contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.Low,
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
