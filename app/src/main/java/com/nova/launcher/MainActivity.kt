@@ -45,6 +45,9 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
+private val CardShape = RoundedCornerShape(14.dp)
+private val PillShape = RoundedCornerShape(50)
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -119,70 +122,8 @@ fun NovaLauncherApp() {
             .background(colors.backgroundBrush)
             .padding(horizontal = 36.dp, vertical = 22.dp)
     ) {
-        // Hafif statik arka plan vurgusu (Sol üst turkuaz hale + sağ alt TV dekoru)
-        Canvas(Modifier.fillMaxSize()) {
-            drawCircle(
-                brush = Brush.radialGradient(
-                    colors = listOf(colors.accentGlowColor, Color.Transparent),
-                    center = Offset(size.width * 0.08f, size.height * 0.12f),
-                    radius = size.width * 0.35f
-                ),
-                radius = size.width * 0.35f,
-                center = Offset(size.width * 0.08f, size.height * 0.12f)
-            )
-
-            if (colors.isDark) {
-                // Sağ alt köşeye zarif TV & Medya Kutusu silueti
-                val tvW = size.width * 0.24f
-                val tvH = tvW * 0.56f
-                val tvLeft = size.width - tvW - 12.dp.toPx()
-                val tvTop = size.height - tvH - 28.dp.toPx()
-
-                // TV Ekran çerçevesi
-                drawRoundRect(
-                    color = Color(0xFF132433).copy(alpha = 0.55f),
-                    topLeft = Offset(tvLeft, tvTop),
-                    size = Size(tvW, tvH),
-                    cornerRadius = CornerRadius(10.dp.toPx())
-                )
-                drawRoundRect(
-                    color = Color(0xFF284359).copy(alpha = 0.45f),
-                    topLeft = Offset(tvLeft, tvTop),
-                    size = Size(tvW, tvH),
-                    cornerRadius = CornerRadius(10.dp.toPx()),
-                    style = Stroke(width = 2.dp.toPx())
-                )
-                // TV Ayakları
-                drawLine(
-                    color = Color(0xFF284359).copy(alpha = 0.5f),
-                    start = Offset(tvLeft + tvW * 0.25f, tvTop + tvH),
-                    end = Offset(tvLeft + tvW * 0.18f, tvTop + tvH + 18.dp.toPx()),
-                    strokeWidth = 3.dp.toPx()
-                )
-                drawLine(
-                    color = Color(0xFF284359).copy(alpha = 0.5f),
-                    start = Offset(tvLeft + tvW * 0.75f, tvTop + tvH),
-                    end = Offset(tvLeft + tvW * 0.82f, tvTop + tvH + 18.dp.toPx()),
-                    strokeWidth = 3.dp.toPx()
-                )
-                // Mini Android TV Kutusu
-                val boxW = tvW * 0.28f
-                val boxH = 12.dp.toPx()
-                val boxLeft = tvLeft + tvW * 0.36f
-                val boxTop = tvTop + tvH + 8.dp.toPx()
-                drawRoundRect(
-                    color = Color(0xFF1B3142).copy(alpha = 0.85f),
-                    topLeft = Offset(boxLeft, boxTop),
-                    size = Size(boxW, boxH),
-                    cornerRadius = CornerRadius(4.dp.toPx())
-                )
-                drawCircle(
-                    color = colors.accentColor,
-                    radius = 2.dp.toPx(),
-                    center = Offset(boxLeft + boxW * 0.5f, boxTop + boxH * 0.5f)
-                )
-            }
-        }
+        // Hafif, GPU dostu statik arka plan çizimi
+        StaticStudioBackdrop(colors = colors)
 
         Column(Modifier.fillMaxSize()) {
             TopHeaderSection(
@@ -271,6 +212,66 @@ fun NovaLauncherApp() {
 }
 
 @Composable
+private fun StaticStudioBackdrop(colors: NovaColors) {
+    // Kaydırma sırasında yeniden çizilmemesi için izole edilmiş statik katman
+    Canvas(Modifier.fillMaxSize()) {
+        drawCircle(
+            color = colors.accentGlowColor.copy(alpha = 0.14f),
+            radius = size.width * 0.28f,
+            center = Offset(size.width * 0.08f, size.height * 0.12f)
+        )
+
+        if (colors.isDark) {
+            val tvW = size.width * 0.24f
+            val tvH = tvW * 0.56f
+            val tvLeft = size.width - tvW - 12.dp.toPx()
+            val tvTop = size.height - tvH - 28.dp.toPx()
+
+            drawRoundRect(
+                color = Color(0xFF132433).copy(alpha = 0.5f),
+                topLeft = Offset(tvLeft, tvTop),
+                size = Size(tvW, tvH),
+                cornerRadius = CornerRadius(10.dp.toPx())
+            )
+            drawRoundRect(
+                color = Color(0xFF284359).copy(alpha = 0.4f),
+                topLeft = Offset(tvLeft, tvTop),
+                size = Size(tvW, tvH),
+                cornerRadius = CornerRadius(10.dp.toPx()),
+                style = Stroke(width = 2.dp.toPx())
+            )
+            drawLine(
+                color = Color(0xFF284359).copy(alpha = 0.45f),
+                start = Offset(tvLeft + tvW * 0.25f, tvTop + tvH),
+                end = Offset(tvLeft + tvW * 0.18f, tvTop + tvH + 18.dp.toPx()),
+                strokeWidth = 3.dp.toPx()
+            )
+            drawLine(
+                color = Color(0xFF284359).copy(alpha = 0.45f),
+                start = Offset(tvLeft + tvW * 0.75f, tvTop + tvH),
+                end = Offset(tvLeft + tvW * 0.82f, tvTop + tvH + 18.dp.toPx()),
+                strokeWidth = 3.dp.toPx()
+            )
+            val boxW = tvW * 0.28f
+            val boxH = 12.dp.toPx()
+            val boxLeft = tvLeft + tvW * 0.36f
+            val boxTop = tvTop + tvH + 8.dp.toPx()
+            drawRoundRect(
+                color = Color(0xFF1B3142).copy(alpha = 0.8f),
+                topLeft = Offset(boxLeft, boxTop),
+                size = Size(boxW, boxH),
+                cornerRadius = CornerRadius(4.dp.toPx())
+            )
+            drawCircle(
+                color = colors.accentColor,
+                radius = 2.dp.toPx(),
+                center = Offset(boxLeft + boxW * 0.5f, boxTop + boxH * 0.5f)
+            )
+        }
+    }
+}
+
+@Composable
 private fun TopHeaderSection(
     colors: NovaColors,
     weather: WeatherInfo?,
@@ -281,7 +282,6 @@ private fun TopHeaderSection(
     onRefresh: () -> Unit,
     onSettings: () -> Unit
 ) {
-    // Dakika/saat state'ini saniyeden ayırdık; üst bar sadece dakikada bir güncellenir (0 kasma)
     var minuteTick by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -358,7 +358,6 @@ private fun TopHeaderSection(
 
 @Composable
 private fun TickRingClock(timeText: String, colors: NovaColors) {
-    // Saniye döngüsü sadece bu küçük bileşenin içinde çalışır
     var seconds by remember { mutableIntStateOf(LocalDateTime.now().second) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -377,7 +376,6 @@ private fun TickRingClock(timeText: String, colors: NovaColors) {
             val innerTickR = outerR - 5.dp.toPx()
             val ringR = innerTickR - 4.dp.toPx()
 
-            // Dış 60 adet kadran çentiği (görseldeki gibi)
             for (i in 0 until 60) {
                 val angleRad = ((i * 6f) - 90f) * (PI / 180.0)
                 val isPassed = i <= seconds
@@ -401,7 +399,6 @@ private fun TickRingClock(timeText: String, colors: NovaColors) {
                 )
             }
 
-            // İç ilerleme halkası
             val sw = 3.5.dp.toPx()
             val d = ringR * 2f
             val tl = Offset(cx - ringR, cy - ringR)
@@ -429,8 +426,7 @@ private fun TickRingClock(timeText: String, colors: NovaColors) {
 private fun WeatherBadge(w: WeatherInfo, colors: NovaColors) {
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.cardSurface)
+            .background(colors.cardSurface, RoundedCornerShape(16.dp))
             .border(1.dp, colors.cardBorder, RoundedCornerShape(16.dp))
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -439,8 +435,7 @@ private fun WeatherBadge(w: WeatherInfo, colors: NovaColors) {
         Box(
             Modifier
                 .size(32.dp)
-                .clip(CircleShape)
-                .background(colors.accentColor.copy(alpha = 0.16f)),
+                .background(colors.accentColor.copy(alpha = 0.16f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(w.icon, w.description, tint = colors.accentColor, modifier = Modifier.size(18.dp))
@@ -483,7 +478,11 @@ private fun FeaturedAppsRow(apps: List<TvAppInfo>, colors: NovaColors, onClick: 
         contentPadding = PaddingValues(horizontal = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        itemsIndexed(apps, key = { _, a -> "f_${a.packageName}" }) { idx, app ->
+        itemsIndexed(
+            items = apps,
+            key = { _, a -> "f_${a.packageName}" },
+            contentType = { _, _ -> "featured_card" }
+        ) { idx, app ->
             FeaturedAppBannerCard(
                 app = app,
                 colors = colors,
@@ -507,12 +506,11 @@ private fun FeaturedAppBannerCard(
         modifier
             .width(176.dp)
             .height(60.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (focused) colors.cardFocusedSurface else colors.cardSurface)
+            .background(if (focused) colors.cardFocusedSurface else colors.cardSurface, CardShape)
             .border(
                 width = if (focused) 2.dp else 1.dp,
                 color = if (focused) colors.cardFocusedBorder else colors.cardBorder,
-                shape = RoundedCornerShape(14.dp)
+                shape = CardShape
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
@@ -521,21 +519,22 @@ private fun FeaturedAppBannerCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Box(
-            Modifier
-                .size(38.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f)),
-            contentAlignment = Alignment.Center
-        ) {
-            if (app.icon != null) {
-                Image(
-                    bitmap = app.icon,
-                    contentDescription = app.label,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
+        if (app.icon != null) {
+            Image(
+                bitmap = app.icon,
+                contentDescription = app.label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(CircleShape)
+            )
+        } else {
+            Box(
+                Modifier
+                    .size(38.dp)
+                    .background(Color.White.copy(alpha = 0.08f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     text = app.label.take(1).uppercase(),
                     color = colors.primaryText,
@@ -574,12 +573,11 @@ private fun QuickActionChip(
 
     Row(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (focused) colors.cardFocusedSurface else colors.cardSurface)
+            .background(if (focused) colors.cardFocusedSurface else colors.cardSurface, PillShape)
             .border(
                 width = if (focused) 2.dp else 1.dp,
                 color = if (focused) colors.cardFocusedBorder else colors.cardBorder,
-                shape = RoundedCornerShape(50)
+                shape = PillShape
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
@@ -621,7 +619,11 @@ private fun AppGridSection(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        itemsIndexed(apps, key = { _, a -> a.packageName }) { idx, app ->
+        itemsIndexed(
+            items = apps,
+            key = { _, a -> a.packageName },
+            contentType = { _, _ -> "app_card" }
+        ) { idx, app ->
             AppCardItem(
                 app = app,
                 colors = colors,
@@ -641,14 +643,14 @@ private fun AppCardItem(
 ) {
     var focused by remember { mutableStateOf(false) }
 
+    // Tek katmanlı hafif kart çizimi (kaydırmada 60 FPS akıcılık sağlar)
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(if (focused) colors.cardFocusedSurface else colors.cardSurface)
+            .background(if (focused) colors.cardFocusedSurface else colors.cardSurface, CardShape)
             .border(
                 width = if (focused) 2.dp else 1.dp,
                 color = if (focused) colors.cardFocusedBorder else colors.cardBorder,
-                shape = RoundedCornerShape(14.dp)
+                shape = CardShape
             )
             .onFocusChanged { focused = it.isFocused }
             .focusable()
@@ -657,26 +659,22 @@ private fun AppCardItem(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            Modifier
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(
-                    width = if (focused) 1.5.dp else 0.dp,
-                    color = if (focused) colors.accentColor else Color.Transparent,
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (app.icon != null) {
-                Image(
-                    bitmap = app.icon,
-                    contentDescription = app.label,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
+        if (app.icon != null) {
+            Image(
+                bitmap = app.icon,
+                contentDescription = app.label,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+            )
+        } else {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .background(Color.White.copy(alpha = 0.08f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
                 Text(
                     text = app.label.take(1).uppercase(),
                     color = colors.primaryText,
@@ -715,8 +713,7 @@ private fun WallpaperPickerDialog(
             Modifier
                 .fillMaxWidth(0.82f)
                 .fillMaxHeight(0.74f)
-                .clip(RoundedCornerShape(22.dp))
-                .background(if (colors.isDark) Color(0xFF0D1722) else Color(0xFFF8FAFC))
+                .background(if (colors.isDark) Color(0xFF0D1722) else Color(0xFFF8FAFC), RoundedCornerShape(22.dp))
                 .border(1.5.dp, colors.cardBorder, RoundedCornerShape(22.dp))
                 .padding(24.dp)
         ) {
@@ -779,9 +776,8 @@ private fun WallpaperPresetCard(
 
     Column(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.cardSurface)
-            .border(if (focused || isSelected) 2.dp else 1.dp, borderColor, RoundedCornerShape(14.dp))
+            .background(colors.cardSurface, CardShape)
+            .border(if (focused || isSelected) 2.dp else 1.dp, borderColor, CardShape)
             .onFocusChanged { focused = it.isFocused }
             .focusable()
             .clickable { onClick() }
@@ -791,8 +787,7 @@ private fun WallpaperPresetCard(
             Modifier
                 .fillMaxWidth()
                 .height(88.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(preset.brush)
+                .background(preset.brush, RoundedCornerShape(10.dp))
         ) {
             if (isSelected) {
                 Box(
@@ -800,8 +795,7 @@ private fun WallpaperPresetCard(
                         .align(Alignment.TopEnd)
                         .padding(6.dp)
                         .size(20.dp)
-                        .clip(CircleShape)
-                        .background(colors.accentColor),
+                        .background(colors.accentColor, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(Icons.Rounded.Check, "Seçili", tint = Color.White, modifier = Modifier.size(14.dp))
