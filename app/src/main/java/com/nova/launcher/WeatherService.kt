@@ -17,16 +17,19 @@ data class WeatherInfo(
 object WeatherService {
     suspend fun fetchCurrentWeather(): WeatherInfo? = withContext(Dispatchers.IO) {
         try {
-            val geoJson = JSONObject(httpGet("https://ipwho.is/") ?: return@withContext null)
+            val geoRaw = httpGet("https://ipwho.is/") ?: return@withContext null
+            val geoJson = JSONObject(geoRaw)
             if (!geoJson.optBoolean("success", false)) return@withContext null
+
             val city = geoJson.optString("city", "Türkiye").ifBlank { "Türkiye" }
             val lat = geoJson.optDouble("latitude", 40.7654)
             val lon = geoJson.optDouble("longitude", 29.9408)
-            val weatherJson = JSONObject(
-                httpGet("https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&timezone=auto")
-                    ?: return@withContext null
-            )
+
+            val weatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&timezone=auto"
+            val weatherRaw = httpGet(weatherUrl) ?: return@withContext null
+            val weatherJson = JSONObject(weatherRaw)
             val current = weatherJson.optJSONObject("current") ?: return@withContext null
+
             val temp = current.optDouble("temperature_2m", 0.0).roundToInt()
             val (desc, emoji) = mapWeatherCode(current.optInt("weather_code", 0))
             WeatherInfo(city, temp, desc, emoji)
@@ -44,7 +47,9 @@ object WeatherService {
             }
             if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                 conn.inputStream.bufferedReader().use { it.readText() }
-            } else null
+            } else {
+                null
+            }
         } catch (_: Exception) {
             null
         } finally {
