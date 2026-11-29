@@ -9,8 +9,8 @@ import android.text.TextUtils
 import android.util.TypedValue
 import android.view.*
 import android.widget.*
-import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -26,7 +26,7 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 
-class MainActivity : ComponentActivity() {
+class MainActivity : AppCompatActivity() {
 
     private lateinit var repo: AppRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -72,7 +72,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Tam ekran kilidi (yarım ekran sorununu tamamen çözer)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -81,9 +80,7 @@ class MainActivity : ComponentActivity() {
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                // Ana ekranda geri tuşu uygulamadan atmaz
-            }
+            override fun handleOnBackPressed() {}
         })
 
         repo = AppRepository(this)
@@ -126,7 +123,6 @@ class MainActivity : ComponentActivity() {
             )
         }
 
-        // Özel Stüdyo Arka Plan Dekoru (Sol üst turkuaz ışık + Sağ alt TV silueti)
         val decorView = StudioBackdropView(this).apply {
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
@@ -144,7 +140,6 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(32), dp(20), dp(32), dp(14))
         }
 
-        // 1. ÜST BAR (Saat + Karşılama + Hava Durumu + Hızlı Butonlar)
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -179,7 +174,6 @@ class MainActivity : ComponentActivity() {
         greetCol.addView(dateText)
         topBar.addView(greetCol)
 
-        // Hava Durumu Kartı
         weatherCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -211,12 +205,10 @@ class MainActivity : ComponentActivity() {
         weatherCard.addView(weatherInfoCol)
         topBar.addView(weatherCard)
 
-        // Sağ tarafa iten boşluk
         topBar.addView(View(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
 
-        // Hızlı Aksiyon Butonları
         topBar.addView(makeActionChip("🎨 Arka Plan") {
             currentPresetIndex = (currentPresetIndex + 1) % presets.size
             applyTheme()
@@ -224,7 +216,7 @@ class MainActivity : ComponentActivity() {
         topBar.addView(makeActionChip("🔄 Yenile") {
             loadApps()
             loadWeather()
-            Toast.makeText(this, "Uygulamalar ve hava durumu yenilendi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Yenilendi", Toast.LENGTH_SHORT).show()
         })
         topBar.addView(makeActionChip("⚙️ Ayarlar") {
             startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -232,7 +224,6 @@ class MainActivity : ComponentActivity() {
 
         mainColumn.addView(topBar)
 
-        // İnce ayırıcı çizgi
         mainColumn.addView(View(this).apply {
             setBackgroundColor(0x332DD4BF)
             layoutParams = LinearLayout.LayoutParams(
@@ -240,7 +231,6 @@ class MainActivity : ComponentActivity() {
             ).apply { topMargin = dp(12); bottomMargin = dp(12) }
         })
 
-        // 2. HIZLI ERİŞİM ŞERİDİ
         featuredLabel = TextView(this).apply {
             text = "HIZLI ERİŞİM"
             textSize = 11f
@@ -263,7 +253,6 @@ class MainActivity : ComponentActivity() {
         }
         mainColumn.addView(featuredRecycler)
 
-        // 3. TÜM UYGULAMALAR BAŞLIĞI
         val appsHeaderRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
@@ -291,7 +280,6 @@ class MainActivity : ComponentActivity() {
         appsHeaderRow.addView(brandText)
         mainColumn.addView(appsHeaderRow)
 
-        // 4. UYGULAMA IZGARASI (Kalan tüm ekranı %100 doldurur, 60 FPS kaydırır)
         appsRecycler = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@MainActivity, 8)
             clipToPadding = false
@@ -347,7 +335,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyTheme() {
-        val (name, gradColors, accent) = presets[currentPresetIndex]
+        val (_, gradColors, accent) = presets[currentPresetIndex]
         isNightTheme = currentPresetIndex != 4
         rootLayout.background = GradientDrawable(
             GradientDrawable.Orientation.TL_BR,
@@ -417,7 +405,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // --- HIZLI ERİŞİM ŞERİDİ ADAPTÖRÜ ---
     private inner class FeaturedAdapter(private val items: List<TvAppInfo>) :
         RecyclerView.Adapter<FeaturedAdapter.VH>() {
 
@@ -497,7 +484,6 @@ class MainActivity : ComponentActivity() {
         override fun getItemCount(): Int = items.size
     }
 
-    // --- 60 FPS UYGULAMA IZGARASI ADAPTÖRÜ ---
     private inner class AppsGridAdapter(private val items: List<TvAppInfo>) :
         RecyclerView.Adapter<AppsGridAdapter.VH>() {
 
@@ -572,7 +558,6 @@ class MainActivity : ComponentActivity() {
         override fun getItemCount(): Int = items.size
     }
 
-    // --- 60 ÇENTİKLİ KADRAN SAAT BİLEŞENİ ---
     private class TickClockView(context: Context) : View(context) {
         var accentColor: Int = 0xFF2DD4BF.toInt()
         var isDark: Boolean = true
@@ -631,7 +616,6 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // --- STÜDYO ARKA PLAN DEKORU (SOL ÜST IŞIK + SAĞ ALT TV KUTUSU) ---
     private class StudioBackdropView(context: Context) : View(context) {
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
@@ -640,7 +624,6 @@ class MainActivity : ComponentActivity() {
             val w = width.toFloat()
             val h = height.toFloat()
 
-            // Sol üst yumuşak turkuaz stüdyo ışığı
             paint.style = Paint.Style.FILL
             paint.shader = RadialGradient(
                 w * 0.08f, h * 0.12f, w * 0.35f,
@@ -650,7 +633,6 @@ class MainActivity : ComponentActivity() {
             canvas.drawCircle(w * 0.08f, h * 0.12f, w * 0.35f, paint)
             paint.shader = null
 
-            // Sağ alt minimal TV ve medya kutusu silueti
             val tvW = w * 0.22f
             val tvH = tvW * 0.56f
             val tvLeft = w - tvW - 48f
