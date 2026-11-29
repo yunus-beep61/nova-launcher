@@ -18,8 +18,8 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import kotlinx.coroutines.*
-import java.time.LocalDateTime
-import java.time.format.DateTimeFormatter
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -355,15 +355,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateClockAndGreeting() {
-        val now = LocalDateTime.now()
-        clockView.updateTime(now.hour, now.minute, now.second)
-        greetingText.text = when (now.hour) {
+        val now = Date()
+        val tr = Locale("tr", "TR")
+        val hour = SimpleDateFormat("HH", Locale.US).format(now).toIntOrNull() ?: 12
+        val min = SimpleDateFormat("mm", Locale.US).format(now).toIntOrNull() ?: 0
+        val sec = SimpleDateFormat("ss", Locale.US).format(now).toIntOrNull() ?: 0
+
+        clockView.updateTime(hour, min, sec)
+        greetingText.text = when (hour) {
             in 5..11 -> "Günaydın"
             in 12..17 -> "İyi Günler"
             in 18..22 -> "İyi Akşamlar"
             else -> "İyi Geceler"
         }
-        dateText.text = now.format(DateTimeFormatter.ofPattern("d MMMM EEEE", Locale("tr", "TR")))
+        dateText.text = SimpleDateFormat("d MMMM EEEE", tr).format(now)
     }
 
     private fun loadApps() {
