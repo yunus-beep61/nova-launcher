@@ -12,23 +12,17 @@ android {
         applicationId = "com.nova.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.0"
+        versionCode = 3
+        versionName = "2.0.0"
     }
 
     buildTypes {
-        debug {
-            isDebuggable = false
-        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
-            )
-        }
-    }
             )
         }
     }
