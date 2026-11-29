@@ -116,14 +116,12 @@ fun NovaLauncherApp() {
     }
     val featured = remember(apps) { apps.filter { it.isFeatured } }
 
-    // 4K çözünürlükte GPU overdraw'u önlemek için tek katmanlı arka plan
     Box(
         Modifier
             .fillMaxSize()
             .background(if (colors.isDark) Color(0xFF091620) else Color(0xFFF1F5F9))
-            .padding(horizontal = 36.dp, vertical = 22.dp)
+            .padding(horizontal = 32.dp, vertical = 20.dp)
     ) {
-        // GPU dokusu olarak önbelleğe alınan statik stüdyo dekoru
         StaticStudioBackdrop(colors = colors)
 
         Column(Modifier.fillMaxSize()) {
@@ -148,9 +146,9 @@ fun NovaLauncherApp() {
                 }
             )
 
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
             HorizontalDivider(thickness = 1.dp, color = colors.cardBorder.copy(alpha = 0.6f))
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
 
             if (featured.isNotEmpty()) {
                 Text(
@@ -162,7 +160,7 @@ fun NovaLauncherApp() {
                     modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
                 )
                 FeaturedAppsRow(featured, colors) { repo.launchApp(it.packageName) }
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(14.dp))
             }
 
             Row(
@@ -180,7 +178,7 @@ fun NovaLauncherApp() {
                     letterSpacing = 0.6.sp
                 )
                 Text(
-                    text = "NOVA TV • 4K",
+                    text = "NOVA TV",
                     color = colors.secondaryText.copy(alpha = 0.5f),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -188,7 +186,16 @@ fun NovaLauncherApp() {
                 )
             }
 
-            AppGridSection(apps, colors, featured.isEmpty()) { repo.launchApp(it.packageName) }
+            // weight(1f) + fillMaxWidth() ile kalan tüm ekran alanını eksiksiz kaplar
+            AppGridSection(
+                apps = apps,
+                colors = colors,
+                requestFocus = featured.isEmpty(),
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                onClick = { repo.launchApp(it.packageName) }
+            )
         }
 
         if (showPicker) {
@@ -214,7 +221,6 @@ fun NovaLauncherApp() {
 
 @Composable
 private fun StaticStudioBackdrop(colors: NovaColors) {
-    // CompositingStrategy.Offscreen sayesinde 4K kaydırmada bu katman tekrar çizilmez!
     Canvas(
         Modifier
             .fillMaxSize()
@@ -612,6 +618,7 @@ private fun AppGridSection(
     apps: List<TvAppInfo>,
     colors: NovaColors,
     requestFocus: Boolean,
+    modifier: Modifier = Modifier,
     onClick: (TvAppInfo) -> Unit
 ) {
     val req = remember { FocusRequester() }
@@ -620,7 +627,7 @@ private fun AppGridSection(
     }
     LazyVerticalGrid(
         columns = GridCells.Adaptive(104.dp),
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         contentPadding = PaddingValues(top = 4.dp, bottom = 16.dp, start = 4.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
