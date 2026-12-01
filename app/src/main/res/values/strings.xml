@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Nova Launcher</string>
-    <string name="a11y_desc">Ana Sayfa tuşuna basıldığında Google TV yerine Nova Launcher\'ı açar.</string>
+    <string name="accessibility_desc">Google TV ana ekranı açıldığında Nova Launcher arayüzünü otomatik olarak öne getirir.</string>
 </resources>

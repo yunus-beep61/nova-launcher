@@ -5,10 +5,6 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityEvent
 
-/**
- * Google TV ana ekranı öne geldiğinde Nova Launcher'ı açar.
- * Cihazdaki diğer "ana ekran" uygulamalarını kendisi bulur.
- */
 class HomeOverrideService : AccessibilityService() {
 
     private var homePackages: Set<String> = emptySet()
