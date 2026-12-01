@@ -11,8 +11,8 @@ android {
         applicationId = "com.nova.launcher"
         minSdk = 26
         targetSdk = 34
-        versionCode = 11
-        versionName = "5.3.0-Pro"
+        versionCode = 12
+        versionName = "5.4.0-Pro"
     }
 
     buildTypes {

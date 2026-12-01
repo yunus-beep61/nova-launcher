@@ -68,12 +68,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var footerThemeText: TextView
     private lateinit var appsRecycler: RecyclerView
 
+    private val categoryButtons = linkedMapOf<String, TextView>()
+
     private var allInstalledApps: List<TvAppInfo> = emptyList()
     private var currentSearchQuery: String = ""
     private var activeCategoryFilter: String = "TÜMÜ"
     private var sortModeIndex: Int = 0
     private var isNightTheme = true
     private var currentPresetIndex = 0
+    private var currentWallpaperIndex = 1
     private var initialFocusRequested = false
     private var activeDialog: AlertDialog? = null
 
@@ -184,9 +187,11 @@ class MainActivity : AppCompatActivity() {
 
         repo = AppRepository(this)
         currentPresetIndex = repo.getSavedThemeIndex().coerceIn(0, presets.lastIndex)
+        currentWallpaperIndex = repo.getSavedWallpaperIndex().coerceIn(0, WallpaperManagerService.scenes.lastIndex)
         setContentView(buildRootUi())
         syncAutoThemeIfEnabled()
         applyTheme()
+        loadSelectedWallpaper(notifyUser = false)
         updateNetworkBadge()
 
         val filter = IntentFilter().apply {
@@ -241,8 +246,8 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            clipChildren = false
-            clipToPadding = false
+            clipChildren = true
+            clipToPadding = true
         }
 
         backdropView = StudioBackdropView(this).apply {
@@ -255,8 +260,8 @@ class MainActivity : AppCompatActivity() {
 
         val mainColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            clipChildren = false
-            clipToPadding = false
+            clipChildren = true
+            clipToPadding = true
             layoutParams = FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
@@ -396,6 +401,9 @@ class MainActivity : AppCompatActivity() {
             repo.setSavedThemeIndex(currentPresetIndex)
             applyTheme()
         })
+        topBar.addView(makeActionChip("4K Fon", R.drawable.ic_nova_wallpaper, 0xFF22D3EE.toInt()) {
+            cycle4kWallpaper()
+        })
         topBar.addView(makeActionChip("Kontrol", R.drawable.ic_nova_control, 0xFF34D399.toInt()) {
             showNovaControlDialog()
         })
@@ -465,11 +473,11 @@ class MainActivity : AppCompatActivity() {
             layoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.HORIZONTAL, false)
             itemAnimator = null
             visibility = View.GONE
-            clipChildren = false
-            clipToPadding = false
+            clipChildren = true
+            clipToPadding = true
             setHasFixedSize(true)
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(70)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(68)
             ).apply { bottomMargin = dp(8) }
         }
         mainColumn.addView(featuredRecycler)
@@ -493,12 +501,15 @@ class MainActivity : AppCompatActivity() {
         }
         appsHeaderRow.addView(appsHeaderText)
 
+        categoryButtons.clear()
         for (cat in categories) {
             val catColor = categoryColorFor(cat)
-            appsHeaderRow.addView(makeActionChip(cat, R.drawable.ic_nova_sort, catColor) {
+            val chip = makeActionChip(cat, R.drawable.ic_nova_sort, catColor) {
                 activeCategoryFilter = cat
                 applyAppFilter()
-            })
+            }
+            categoryButtons[cat] = chip
+            appsHeaderRow.addView(chip)
         }
         mainColumn.addView(appsHeaderRow)
 
@@ -506,8 +517,8 @@ class MainActivity : AppCompatActivity() {
             layoutManager = GridLayoutManager(this@MainActivity, 7)
             itemAnimator = null
             clipChildren = false
-            clipToPadding = false
-            setPadding(dp(2), dp(6), dp(2), dp(10))
+            clipToPadding = true
+            setPadding(dp(4), dp(10), dp(4), dp(12))
             setHasFixedSize(true)
             setItemViewCacheSize(40)
             layoutParams = LinearLayout.LayoutParams(
@@ -552,6 +563,58 @@ class MainActivity : AppCompatActivity() {
         "MEDYA" -> 0xFFC084FC.toInt()
         "OYUN" -> 0xFF4ADE80.toInt()
         else -> 0xFF94A3B8.toInt()
+    }
+
+    private fun refreshCategoryStyles() {
+        val accent = presets[currentPresetIndex].accent
+        for ((cat, btn) in categoryButtons) {
+            val isSelected = cat.equals(activeCategoryFilter, ignoreCase = true)
+            val tint = if (isSelected) accent else categoryColorFor(cat)
+            btn.setCompoundDrawablesRelative(tintedVector(R.drawable.ic_nova_sort, tint), null, null, null)
+            btn.setTextColor(if (isSelected) accent else Color.WHITE)
+            btn.background = if (isSelected) {
+                makeCardBg(0xFF1A3A4A.toInt(), accent, 11, strokeDp = 2)
+            } else {
+                makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 11, strokeDp = 1)
+            }
+        }
+    }
+
+    private fun cycle4kWallpaper() {
+        val total = WallpaperManagerService.scenes.size
+        currentWallpaperIndex = (currentWallpaperIndex + 1) % total
+        repo.setSavedWallpaperIndex(currentWallpaperIndex)
+        loadSelectedWallpaper(notifyUser = true)
+    }
+
+    private fun loadSelectedWallpaper(notifyUser: Boolean) {
+        val scene = WallpaperManagerService.scenes[currentWallpaperIndex]
+        if (notifyUser) {
+            Toast.makeText(this, "4K Duvar Kağıdı: ${scene.title}", Toast.LENGTH_SHORT).show()
+        }
+        updateFooterThemeLabel()
+
+        if (scene.id == "none") {
+            backdropView.sceneWallpaper = null
+            backdropView.invalidate()
+            return
+        }
+
+        scope.launch {
+            val bmp = WallpaperManagerService.loadSceneBitmap(this@MainActivity, currentWallpaperIndex)
+            backdropView.sceneWallpaper = bmp
+            backdropView.invalidate()
+        }
+    }
+
+    private fun updateFooterThemeLabel() {
+        val themeName = presets[currentPresetIndex].name
+        val sceneTitle = WallpaperManagerService.scenes[currentWallpaperIndex].title
+        footerThemeText.text = if (currentWallpaperIndex == 0) {
+            "Tema: $themeName"
+        } else {
+            "Tema: $themeName  •  $sceneTitle"
+        }
     }
 
     private fun updateNetworkBadge() {
@@ -612,8 +675,10 @@ class MainActivity : AppCompatActivity() {
         val kidsActive = repo.isKidsModeEnabled()
         val autoThemeActive = repo.isAutoThemeEnabled()
         val hiddenCount = repo.getHiddenPackages().size
+        val currentScene = WallpaperManagerService.scenes[currentWallpaperIndex].title
 
         val options = arrayOf(
+            "4K Arka Plan Sahnesi: $currentScene",
             "Sıralama Modu: ${sortModes[sortModeIndex]}",
             "Çocuk Modu: ${if (kidsActive) "AÇIK (Sadece Sabitlenenler)" else "KAPALI"}",
             "Otomatik Gece/Gündüz Tema: ${if (autoThemeActive) "AÇIK" else "KAPALI"}",
@@ -625,16 +690,17 @@ class MainActivity : AppCompatActivity() {
 
         activeDialog?.dismiss()
         activeDialog = AlertDialog.Builder(this)
-            .setTitle("Nova Launcher v5.3 — Kontrol Merkezi")
+            .setTitle("Nova Launcher v5.4 — Kontrol Merkezi")
             .setItems(options) { d, which ->
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 when (which) {
-                    0 -> {
+                    0 -> cycle4kWallpaper()
+                    1 -> {
                         sortModeIndex = (sortModeIndex + 1) % sortModes.size
                         Toast.makeText(this, "Sıralama: ${sortModes[sortModeIndex]}", Toast.LENGTH_SHORT).show()
                         applyAppFilter()
                     }
-                    1 -> {
+                    2 -> {
                         val next = !kidsActive
                         if (next && repo.getPinnedPackages().isEmpty()) {
                             Toast.makeText(this, "Önce en az bir uygulamayı sabitleyin", Toast.LENGTH_LONG).show()
@@ -644,7 +710,7 @@ class MainActivity : AppCompatActivity() {
                             Toast.makeText(this, if (next) "Çocuk Modu açıldı" else "Çocuk Modu kapatıldı", Toast.LENGTH_SHORT).show()
                         }
                     }
-                    2 -> {
+                    3 -> {
                         val next = !autoThemeActive
                         repo.setAutoThemeEnabled(next)
                         if (next) {
@@ -653,22 +719,24 @@ class MainActivity : AppCompatActivity() {
                         }
                         Toast.makeText(this, if (next) "Otomatik tema etkin" else "Manuel tema seçimi etkin", Toast.LENGTH_SHORT).show()
                     }
-                    3 -> {
+                    4 -> {
                         repo.clearHiddenPackages()
                         loadApps()
                         Toast.makeText(this, "Gizlenen tüm uygulamalar geri getirildi", Toast.LENGTH_SHORT).show()
                     }
-                    4 -> {
+                    5 -> {
                         val json = repo.exportBackupJson()
                         clipboard.setPrimaryClip(ClipData.newPlainText("NovaLauncherBackup", json))
                         Toast.makeText(this, "Ayarlar JSON olarak panoya kopyalandı", Toast.LENGTH_SHORT).show()
                     }
-                    5 -> {
+                    6 -> {
                         val clipText = clipboard.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
                         if (repo.importBackupJson(clipText)) {
                             currentPresetIndex = repo.getSavedThemeIndex().coerceIn(0, presets.lastIndex)
+                            currentWallpaperIndex = repo.getSavedWallpaperIndex().coerceIn(0, WallpaperManagerService.scenes.lastIndex)
                             syncAutoThemeIfEnabled()
                             applyTheme()
+                            loadSelectedWallpaper(notifyUser = false)
                             loadApps()
                             Toast.makeText(this, "JSON yedeği geri yüklendi", Toast.LENGTH_SHORT).show()
                         } else {
@@ -743,12 +811,12 @@ class MainActivity : AppCompatActivity() {
         currentPresetIndex = if (hour in 7..18) 4 else 0
     }
 
-    private fun animateFocus(view: View, hasFocus: Boolean, scale: Float = 1.07f) {
+    private fun animateFocus(view: View, hasFocus: Boolean, scale: Float = 1.05f) {
         view.animate().cancel()
         view.animate()
             .scaleX(if (hasFocus) scale else 1.0f)
             .scaleY(if (hasFocus) scale else 1.0f)
-            .translationZ(if (hasFocus) dp(6).toFloat() else 0f)
+            .translationZ(if (hasFocus) dp(4).toFloat() else 0f)
             .setDuration(75L)
             .setInterpolator(animInterpolator)
             .start()
@@ -757,12 +825,12 @@ class MainActivity : AppCompatActivity() {
     private fun makeActionChip(label: String, iconRes: Int, iconTint: Int, onClick: () -> Unit): TextView {
         return TextView(this).apply {
             text = label
-            textSize = 11.5f
+            textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             compoundDrawablePadding = dp(5)
             setCompoundDrawablesRelative(tintedVector(iconRes, iconTint), null, null, null)
-            setPadding(dp(10), dp(7), dp(11), dp(7))
+            setPadding(dp(9), dp(6), dp(10), dp(6))
             isFocusable = true
             isFocusableInTouchMode = false
             background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 11)
@@ -848,7 +916,7 @@ class MainActivity : AppCompatActivity() {
         greetingText.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
         dateText.setTextColor(if (isNightTheme) 0xFFCBD5E1.toInt() else 0xFF334155.toInt())
         footerStatusText.setTextColor(if (isNightTheme) 0xFFCBD5E1.toInt() else 0xFF334155.toInt())
-        footerThemeText.text = "Tema: ${theme.name}"
+        updateFooterThemeLabel()
         footerThemeText.setTextColor(theme.accent)
         weatherEmoji.setTextColor(theme.accent)
         weatherTemp.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
@@ -864,6 +932,7 @@ class MainActivity : AppCompatActivity() {
             14
         )
         updateNetworkBadge()
+        refreshCategoryStyles()
         appsRecycler.adapter?.notifyDataSetChanged()
         featuredRecycler.adapter?.notifyDataSetChanged()
     }
@@ -919,6 +988,7 @@ class MainActivity : AppCompatActivity() {
         val featured = allInstalledApps.filter { it.isFeatured }
         val kidsTag = if (repo.isKidsModeEnabled()) "  •  ÇOCUK MODU" else ""
         appsHeaderText.text = "UYGULAMALAR (${filtered.size})  •  $activeCategoryFilter$kidsTag"
+        refreshCategoryStyles()
 
         if (featured.isNotEmpty() && currentSearchQuery.isBlank() && activeCategoryFilter == "TÜMÜ") {
             featuredLabel.visibility = View.VISIBLE
@@ -964,11 +1034,13 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
-                setPadding(dp(14), dp(9), dp(16), dp(9))
+                setPadding(dp(14), dp(8), dp(16), dp(8))
                 isFocusable = true
                 isFocusableInTouchMode = false
-                layoutParams = RecyclerView.LayoutParams(dp(182), dp(64)).apply {
+                layoutParams = RecyclerView.LayoutParams(dp(182), dp(60)).apply {
                     marginEnd = dp(10)
+                    topMargin = dp(4)
+                    bottomMargin = dp(4)
                 }
             }
             val icon = ImageView(this@MainActivity).apply {
@@ -1021,7 +1093,7 @@ class MainActivity : AppCompatActivity() {
                     v.background = makeGradientCardBg(cardGrad, normalStroke, 14, 1)
                     holder.title.setTextColor(normalText)
                 }
-                animateFocus(v, hasFocus, 1.06f)
+                animateFocus(v, hasFocus, 1.04f)
             }
             holder.row.setOnClickListener { repo.launchApp(app.packageName) }
             holder.row.setOnLongClickListener {
@@ -1043,19 +1115,19 @@ class MainActivity : AppCompatActivity() {
             val card = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(8), dp(10), dp(8), dp(8))
+                setPadding(dp(8), dp(10), dp(8), dp(10))
                 isFocusable = true
                 isFocusableInTouchMode = false
                 layoutParams = RecyclerView.LayoutParams(
                     RecyclerView.LayoutParams.MATCH_PARENT,
-                    dp(106)
+                    dp(116)
                 ).apply {
-                    setMargins(dp(5), dp(5), dp(5), dp(5))
+                    setMargins(dp(5), dp(6), dp(5), dp(6))
                 }
             }
             val iconBox = FrameLayout(this@MainActivity).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(52), dp(52))
-                setPadding(dp(4), dp(4), dp(4), dp(4))
+                layoutParams = LinearLayout.LayoutParams(dp(48), dp(48))
+                setPadding(dp(3), dp(3), dp(3), dp(3))
             }
             val icon = ImageView(this@MainActivity).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
@@ -1071,10 +1143,11 @@ class MainActivity : AppCompatActivity() {
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
+                includeFontPadding = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(6) }
+                ).apply { topMargin = dp(8) }
             }
             card.addView(iconBox)
             card.addView(title)
@@ -1086,7 +1159,7 @@ class MainActivity : AppCompatActivity() {
             holder.icon.setImageDrawable(app.icon)
             holder.title.text = app.label
 
-            val normalBg = if (isNightTheme) 0xAA132533.toInt() else Color.WHITE
+            val normalBg = if (isNightTheme) 0xCC132533.toInt() else Color.WHITE
             val normalStroke = if (isNightTheme) 0xFF233B4B.toInt() else 0xFFCBD5E1.toInt()
             val normalText = if (isNightTheme) 0xFFE2E8F0.toInt() else 0xFF0F172A.toInt()
             val accent = presets[currentPresetIndex].accent
@@ -1121,7 +1194,7 @@ class MainActivity : AppCompatActivity() {
                     holder.title.setTextColor(normalText)
                     holder.title.typeface = Typeface.DEFAULT
                 }
-                animateFocus(v, hasFocus, 1.07f)
+                animateFocus(v, hasFocus, 1.05f)
             }
             holder.card.setOnClickListener { repo.launchApp(app.packageName) }
             holder.card.setOnLongClickListener {
@@ -1219,30 +1292,35 @@ class MainActivity : AppCompatActivity() {
         var glowCenterColor: Int = 0x452DD4BF
         var isDark: Boolean = true
         var dayWallpaper: Bitmap? = null
+        var sceneWallpaper: Bitmap? = null
 
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         private val dstRect = RectF()
+
+        private fun drawCoverBitmap(canvas: Canvas, bmp: Bitmap, w: Float, h: Float, overlayColor: Int) {
+            val scale = maxOf(w / bmp.width.toFloat(), h / bmp.height.toFloat())
+            val drawW = bmp.width * scale
+            val drawH = bmp.height * scale
+            val left = (w - drawW) / 2f
+            val top = (h - drawH) / 2f
+            dstRect.set(left, top, left + drawW, top + drawH)
+            canvas.drawBitmap(bmp, null, dstRect, bitmapPaint)
+
+            paint.style = Paint.Style.FILL
+            paint.color = overlayColor
+            canvas.drawRect(0f, 0f, w, h, paint)
+        }
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
             val w = width.toFloat()
             val h = height.toFloat()
 
-            if (!isDark) {
-                dayWallpaper?.let { bmp ->
-                    val scale = maxOf(w / bmp.width.toFloat(), h / bmp.height.toFloat())
-                    val drawW = bmp.width * scale
-                    val drawH = bmp.height * scale
-                    val left = (w - drawW) / 2f
-                    val top = (h - drawH) / 2f
-                    dstRect.set(left, top, left + drawW, top + drawH)
-                    canvas.drawBitmap(bmp, null, dstRect, bitmapPaint)
-
-                    paint.style = Paint.Style.FILL
-                    paint.color = 0x99F8FAFC.toInt()
-                    canvas.drawRect(0f, 0f, w, h, paint)
-                }
+            val activeBmp = if (isDark) sceneWallpaper else (sceneWallpaper ?: dayWallpaper)
+            if (activeBmp != null) {
+                val scrim = if (isDark) 0x8A061018.toInt() else 0x8CF8FAFC.toInt()
+                drawCoverBitmap(canvas, activeBmp, w, h, scrim)
             }
 
             paint.style = Paint.Style.FILL
@@ -1260,34 +1338,6 @@ class MainActivity : AppCompatActivity() {
             )
             canvas.drawCircle(w * 0.90f, h * 0.08f, w * 0.34f, paint)
             paint.shader = null
-
-            if (!isDark) return
-
-            val tvW = w * 0.19f
-            val tvH = tvW * 0.56f
-            val tvLeft = w - tvW - 44f
-            val tvTop = h - tvH - 52f
-
-            paint.color = 0x55132634
-            canvas.drawRoundRect(tvLeft, tvTop, tvLeft + tvW, tvTop + tvH, 16f, 16f, paint)
-
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = 2.5f
-            paint.color = 0x552B4A5E
-            canvas.drawRoundRect(tvLeft, tvTop, tvLeft + tvW, tvTop + tvH, 16f, 16f, paint)
-
-            canvas.drawLine(tvLeft + tvW * 0.25f, tvTop + tvH, tvLeft + tvW * 0.18f, tvTop + tvH + 22f, paint)
-            canvas.drawLine(tvLeft + tvW * 0.75f, tvTop + tvH, tvLeft + tvW * 0.82f, tvTop + tvH + 22f, paint)
-
-            paint.style = Paint.Style.FILL
-            paint.color = 0xAA1A3344.toInt()
-            val boxW = tvW * 0.28f
-            val boxLeft = tvLeft + tvW * 0.36f
-            val boxTop = tvTop + tvH + 9f
-            canvas.drawRoundRect(boxLeft, boxTop, boxLeft + boxW, boxTop + 15f, 6f, 6f, paint)
-
-            paint.color = glowColor
-            canvas.drawCircle(boxLeft + boxW * 0.5f, boxTop + 7.5f, 3.2f, paint)
         }
     }
 }
