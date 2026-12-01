@@ -43,7 +43,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var repo: AppRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val clockHandler = Handler(Looper.getMainLooper())
-    private val animInterpolator = DecelerateInterpolator()
+    private val animInterpolator = DecelerateInterpolator(1.6f)
 
     private lateinit var rootLayout: FrameLayout
     private lateinit var backdropView: StudioBackdropView
@@ -186,7 +186,7 @@ class MainActivity : AppCompatActivity() {
         val base = ContextCompat.getDrawable(this, drawableRes)?.mutate() ?: return null
         val wrapped = DrawableCompat.wrap(base)
         DrawableCompat.setTint(wrapped, color)
-        wrapped.setBounds(0, 0, dp(17), dp(17))
+        wrapped.setBounds(0, 0, dp(16), dp(16))
         return wrapped
     }
 
@@ -216,7 +216,7 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            setPadding(dp(34), dp(20), dp(34), dp(12))
+            setPadding(dp(28), dp(18), dp(28), dp(10))
         }
 
         val topBar = LinearLayout(this).apply {
@@ -234,18 +234,18 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(18) }
+            ).apply { marginEnd = dp(14) }
         }
         brandTopText = TextView(this).apply {
             text = "NOVA"
-            textSize = 20f
+            textSize = 19f
             letterSpacing = 0.08f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(0xFF2DD4BF.toInt())
         }
         brandSubText = TextView(this).apply {
             text = "LAUNCHER"
-            textSize = 12f
+            textSize = 11f
             letterSpacing = 0.14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
@@ -255,7 +255,7 @@ class MainActivity : AppCompatActivity() {
         topBar.addView(brandBox)
 
         clockView = TickClockView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(86), dp(86))
+            layoutParams = LinearLayout.LayoutParams(dp(82), dp(82))
         }
         topBar.addView(clockView)
 
@@ -264,15 +264,15 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(14) }
+            ).apply { marginStart = dp(12) }
         }
         greetingText = TextView(this).apply {
-            textSize = 21f
+            textSize = 20f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }
         dateText = TextView(this).apply {
-            textSize = 13f
+            textSize = 12.5f
             setTextColor(0xFFA5F3FC.toInt())
         }
         greetCol.addView(greetingText)
@@ -282,19 +282,19 @@ class MainActivity : AppCompatActivity() {
         networkBadge = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(12), dp(8), dp(14), dp(8))
+            setPadding(dp(11), dp(7), dp(12), dp(7))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(16) }
+            ).apply { marginStart = dp(12) }
             background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 14)
         }
         networkIcon = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(7) }
         }
         networkLabel = TextView(this).apply {
             text = "Ağ Kontrol Ediliyor"
-            textSize = 12f
+            textSize = 11.5f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }
@@ -306,26 +306,26 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(14), dp(8), dp(16), dp(8))
+            setPadding(dp(12), dp(7), dp(14), dp(7))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(12) }
+            ).apply { marginStart = dp(10) }
             background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 14)
         }
         weatherEmoji = TextView(this).apply {
-            textSize = 11f
+            textSize = 10.5f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, dp(10), 0)
+            setPadding(0, 0, dp(8), 0)
         }
         val weatherInfoCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         weatherTemp = TextView(this).apply {
-            textSize = 14f
+            textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }
         weatherCity = TextView(this).apply {
-            textSize = 11f
+            textSize = 10.5f
             setTextColor(0xFF94A3B8.toInt())
         }
         weatherInfoCol.addView(weatherTemp)
@@ -338,23 +338,23 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
 
-        topBar.addView(makeActionChip("Ara", R.drawable.ic_nova_search) {
+        topBar.addView(makeActionChip("Ara", R.drawable.ic_nova_search, 0xFF38BDF8.toInt()) {
             toggleSearchBar()
         })
-        topBar.addView(makeActionChip("Sıra", R.drawable.ic_nova_sort) {
+        topBar.addView(makeActionChip("Sıra", R.drawable.ic_nova_sort, 0xFFFBBF24.toInt()) {
             sortModeIndex = (sortModeIndex + 1) % sortModes.size
             Toast.makeText(this, "Sıralama: ${sortModes[sortModeIndex]}", Toast.LENGTH_SHORT).show()
             applyAppFilter()
         })
-        topBar.addView(makeActionChip("Tema", R.drawable.ic_nova_wallpaper) {
+        topBar.addView(makeActionChip("Tema", R.drawable.ic_nova_wallpaper, 0xFFC084FC.toInt()) {
             repo.setAutoThemeEnabled(false)
             currentPresetIndex = (currentPresetIndex + 1) % presets.size
             applyTheme()
         })
-        topBar.addView(makeActionChip("Kontrol", R.drawable.ic_nova_control) {
+        topBar.addView(makeActionChip("Kontrol", R.drawable.ic_nova_control, 0xFF34D399.toInt()) {
             showNovaControlDialog()
         })
-        topBar.addView(makeActionChip("Sistem", R.drawable.ic_nova_settings) {
+        topBar.addView(makeActionChip("Sistem", R.drawable.ic_nova_settings, 0xFFFB7185.toInt()) {
             startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         })
 
@@ -369,7 +369,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(10) }
+            ).apply { topMargin = dp(8) }
         }
         searchInput = EditText(this).apply {
             hint = "Uygulama adı yazın (Örn: YouTube, Kodi, IPTV)..."
@@ -388,7 +388,7 @@ class MainActivity : AppCompatActivity() {
                 override fun afterTextChanged(s: Editable?) {}
             })
         }
-        val clearSearchBtn = makeActionChip("Kapat", R.drawable.ic_nova_delete) {
+        val clearSearchBtn = makeActionChip("Kapat", R.drawable.ic_nova_delete, 0xFFF87171.toInt()) {
             searchInput.setText("")
             currentSearchQuery = ""
             searchBarRow.visibility = View.GONE
@@ -402,12 +402,12 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(0x2A2DD4BF)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(1)
-            ).apply { topMargin = dp(10); bottomMargin = dp(10) }
+            ).apply { topMargin = dp(8); bottomMargin = dp(8) }
         })
 
         featuredLabel = TextView(this).apply {
             text = "HIZLI ERİŞİM"
-            textSize = 12f
+            textSize = 11.5f
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.08f
             setTextColor(0xFFCBD5E1.toInt())
@@ -418,13 +418,14 @@ class MainActivity : AppCompatActivity() {
 
         featuredRecycler = RecyclerView(this).apply {
             layoutManager = LinearLayoutManager(this@MainActivity, LinearLayoutManager.HORIZONTAL, false)
+            itemAnimator = null
             visibility = View.GONE
             clipChildren = false
             clipToPadding = false
             setHasFixedSize(true)
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(72)
-            ).apply { bottomMargin = dp(10) }
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(70)
+            ).apply { bottomMargin = dp(8) }
         }
         mainColumn.addView(featuredRecycler)
 
@@ -438,7 +439,7 @@ class MainActivity : AppCompatActivity() {
         }
         appsHeaderText = TextView(this).apply {
             text = "UYGULAMALAR"
-            textSize = 12f
+            textSize = 11.5f
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.08f
             setTextColor(0xFFCBD5E1.toInt())
@@ -448,7 +449,8 @@ class MainActivity : AppCompatActivity() {
         appsHeaderRow.addView(appsHeaderText)
 
         for (cat in categories) {
-            appsHeaderRow.addView(makeActionChip(cat, R.drawable.ic_nova_sort) {
+            val catColor = categoryColorFor(cat)
+            appsHeaderRow.addView(makeActionChip(cat, R.drawable.ic_nova_sort, catColor) {
                 activeCategoryFilter = cat
                 applyAppFilter()
             })
@@ -457,9 +459,10 @@ class MainActivity : AppCompatActivity() {
 
         appsRecycler = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@MainActivity, 7)
+            itemAnimator = null
             clipChildren = false
             clipToPadding = false
-            setPadding(dp(2), dp(6), dp(2), dp(12))
+            setPadding(dp(2), dp(6), dp(2), dp(10))
             setHasFixedSize(true)
             setItemViewCacheSize(40)
             layoutParams = LinearLayout.LayoutParams(
@@ -480,8 +483,16 @@ class MainActivity : AppCompatActivity() {
         return rootLayout
     }
 
+    private fun categoryColorFor(cat: String): Int = when (cat) {
+        "TV" -> 0xFF38BDF8.toInt()
+        "SABİT" -> 0xFF2DD4BF.toInt()
+        "CANLI TV" -> 0xFFF87171.toInt()
+        "MEDYA" -> 0xFFC084FC.toInt()
+        "OYUN" -> 0xFF4ADE80.toInt()
+        else -> 0xFF94A3B8.toInt()
+    }
+
     private fun updateNetworkBadge() {
-        val accent = presets[currentPresetIndex].accent
         val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
         val activeNetwork = cm?.activeNetwork
         val caps = cm?.getNetworkCapabilities(activeNetwork)
@@ -490,17 +501,21 @@ class MainActivity : AppCompatActivity() {
             caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
             )
+        val isEth = caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
         val transportText = when {
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true -> "Ethernet Bağlı"
+            isEth -> "Ethernet Bağlı"
             caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "Wi-Fi Bağlı"
             else -> "Ağ Bağlantısı Yok"
+        }
+        val iconColor = when {
+            !connected -> 0xFFF87171.toInt()
+            isEth -> 0xFF38BDF8.toInt()
+            else -> 0xFF34D399.toInt()
         }
 
         networkLabel.text = transportText
         networkLabel.setTextColor(if (connected) Color.WHITE else 0xFFF87171.toInt())
-        networkIcon.setImageDrawable(
-            tintedVector(R.drawable.ic_nova_wifi, if (connected) accent else 0xFFF87171.toInt())
-        )
+        networkIcon.setImageDrawable(tintedVector(R.drawable.ic_nova_wifi, iconColor))
     }
 
     private fun toggleSearchBar() {
@@ -658,43 +673,43 @@ class MainActivity : AppCompatActivity() {
         view.animate()
             .scaleX(if (hasFocus) scale else 1.0f)
             .scaleY(if (hasFocus) scale else 1.0f)
-            .translationZ(if (hasFocus) dp(8).toFloat() else 0f)
-            .setDuration(140L)
+            .translationZ(if (hasFocus) dp(6).toFloat() else 0f)
+            .setDuration(75L)
             .setInterpolator(animInterpolator)
             .start()
     }
 
-    private fun makeActionChip(label: String, iconRes: Int, onClick: () -> Unit): TextView {
+    private fun makeActionChip(label: String, iconRes: Int, iconTint: Int, onClick: () -> Unit): TextView {
         return TextView(this).apply {
             text = label
-            textSize = 11.5f
+            textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            compoundDrawablePadding = dp(6)
-            setCompoundDrawablesRelative(tintedVector(iconRes, Color.WHITE), null, null, null)
-            setPadding(dp(12), dp(8), dp(13), dp(8))
+            compoundDrawablePadding = dp(5)
+            setCompoundDrawablesRelative(tintedVector(iconRes, iconTint), null, null, null)
+            setPadding(dp(9), dp(6), dp(10), dp(6))
             isFocusable = true
             isFocusableInTouchMode = false
-            background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 12)
+            background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 11)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(6) }
+            ).apply { marginStart = dp(4) }
 
             setOnFocusChangeListener { v, hasFocus ->
                 val accent = presets[currentPresetIndex].accent
                 (v as? TextView)?.setCompoundDrawablesRelative(
-                    tintedVector(iconRes, if (hasFocus) accent else Color.WHITE),
+                    tintedVector(iconRes, if (hasFocus) accent else iconTint),
                     null,
                     null,
                     null
                 )
                 v.background = if (hasFocus) {
-                    makeCardBg(0xFF1A3A4A.toInt(), accent, 12, strokeDp = 2)
+                    makeCardBg(0xFF1A3A4A.toInt(), accent, 11, strokeDp = 2)
                 } else {
-                    makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 12, strokeDp = 1)
+                    makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 11, strokeDp = 1)
                 }
-                animateFocus(v, hasFocus, 1.06f)
+                animateFocus(v, hasFocus, 1.05f)
             }
             setOnClickListener { onClick() }
         }
@@ -871,26 +886,26 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER
-                setPadding(dp(16), dp(10), dp(18), dp(10))
+                setPadding(dp(14), dp(9), dp(16), dp(9))
                 isFocusable = true
                 isFocusableInTouchMode = false
-                layoutParams = RecyclerView.LayoutParams(dp(206), dp(66)).apply {
-                    marginEnd = dp(14)
+                layoutParams = RecyclerView.LayoutParams(dp(182), dp(64)).apply {
+                    marginEnd = dp(10)
                 }
             }
             val icon = ImageView(this@MainActivity).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+                layoutParams = LinearLayout.LayoutParams(dp(34), dp(34))
             }
             val title = TextView(this@MainActivity).apply {
-                textSize = 14.5f
+                textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = dp(12) }
+                ).apply { marginStart = dp(10) }
             }
             row.addView(icon)
             row.addView(title)
@@ -908,7 +923,7 @@ class MainActivity : AppCompatActivity() {
             val accent = presets[currentPresetIndex].accent
 
             holder.title.setCompoundDrawablesRelative(
-                if (app.isPinned) tintedVector(R.drawable.ic_nova_pin, accent) else null,
+                if (app.isPinned) tintedVector(R.drawable.ic_nova_pin, 0xFFFBBF24.toInt()) else null,
                 null,
                 null,
                 null
@@ -957,7 +972,7 @@ class MainActivity : AppCompatActivity() {
                     RecyclerView.LayoutParams.MATCH_PARENT,
                     dp(106)
                 ).apply {
-                    setMargins(dp(6), dp(6), dp(6), dp(6))
+                    setMargins(dp(5), dp(5), dp(5), dp(5))
                 }
             }
             val iconBox = FrameLayout(this@MainActivity).apply {
@@ -974,7 +989,7 @@ class MainActivity : AppCompatActivity() {
             iconBox.addView(icon)
 
             val title = TextView(this@MainActivity).apply {
-                textSize = 12.5f
+                textSize = 12f
                 gravity = Gravity.CENTER
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -999,7 +1014,7 @@ class MainActivity : AppCompatActivity() {
             val accent = presets[currentPresetIndex].accent
 
             holder.title.setCompoundDrawablesRelative(
-                if (app.isPinned) tintedVector(R.drawable.ic_nova_pin, accent) else null,
+                if (app.isPinned) tintedVector(R.drawable.ic_nova_pin, 0xFFFBBF24.toInt()) else null,
                 null,
                 null,
                 null
@@ -1028,7 +1043,7 @@ class MainActivity : AppCompatActivity() {
                     holder.title.setTextColor(normalText)
                     holder.title.typeface = Typeface.DEFAULT
                 }
-                animateFocus(v, hasFocus, 1.08f)
+                animateFocus(v, hasFocus, 1.07f)
             }
             holder.card.setOnClickListener { repo.launchApp(app.packageName) }
             holder.card.setOnLongClickListener {
