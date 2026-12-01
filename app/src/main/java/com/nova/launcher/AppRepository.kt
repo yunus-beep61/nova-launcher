@@ -42,6 +42,9 @@ class AppRepository(private val context: Context) {
     fun isAutoThemeEnabled(): Boolean = prefs.getBoolean("auto_theme", false)
     fun setAutoThemeEnabled(enabled: Boolean) { prefs.edit().putBoolean("auto_theme", enabled).apply() }
 
+    fun getSavedThemeIndex(): Int = prefs.getInt("theme_preset_index", 0)
+    fun setSavedThemeIndex(index: Int) { prefs.edit().putInt("theme_preset_index", index).apply() }
+
     fun getAppGroup(packageName: String): String =
         prefs.getString("group_$packageName", "Genel") ?: "Genel"
 
@@ -88,9 +91,10 @@ class AppRepository(private val context: Context) {
 
     fun exportBackupJson(): String {
         val root = JSONObject()
-        root.put("version", "5.2.0-Pro")
+        root.put("version", "5.3.0-Pro")
         root.put("kidsMode", isKidsModeEnabled())
         root.put("autoTheme", isAutoThemeEnabled())
+        root.put("themeIndex", getSavedThemeIndex())
         root.put("pinned", JSONArray(getPinnedPackages().toList()))
         root.put("hidden", JSONArray(getHiddenPackages().toList()))
         val groupsObj = JSONObject()
@@ -109,6 +113,7 @@ class AppRepository(private val context: Context) {
             val editor = prefs.edit()
             editor.putBoolean("kids_mode", root.optBoolean("kidsMode", false))
             editor.putBoolean("auto_theme", root.optBoolean("autoTheme", false))
+            editor.putInt("theme_preset_index", root.optInt("themeIndex", 0))
 
             val pinnedArr = root.optJSONArray("pinned") ?: JSONArray()
             val pinnedSet = mutableSetOf<String>()

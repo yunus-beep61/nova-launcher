@@ -65,6 +65,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var featuredRecycler: RecyclerView
     private lateinit var appsHeaderText: TextView
     private lateinit var footerStatusText: TextView
+    private lateinit var footerThemeText: TextView
     private lateinit var appsRecycler: RecyclerView
 
     private var allInstalledApps: List<TvAppInfo> = emptyList()
@@ -87,11 +88,54 @@ class MainActivity : AppCompatActivity() {
     )
 
     private val presets = listOf(
-        ThemePreset("Nova Stüdyo", intArrayOf(0xFF0A2432.toInt(), 0xFF0A1620.toInt(), 0xFF070D14.toInt()), 0xFF2DD4BF.toInt(), 0x452DD4BF),
-        ThemePreset("Gece Mavisi", intArrayOf(0xFF172554.toInt(), 0xFF0B132B.toInt(), 0xFF050811.toInt()), 0xFF38BDF8.toInt(), 0x4538BDF8),
-        ThemePreset("Zümrüt Akşam", intArrayOf(0xFF064E3B.toInt(), 0xFF082026.toInt(), 0xFF050B0E.toInt()), 0xFF34D399.toInt(), 0x4534D399),
-        ThemePreset("Derin Mor", intArrayOf(0xFF2E1065.toInt(), 0xFF130929.toInt(), 0xFF07050E.toInt()), 0xFFA78BFA.toInt(), 0x45A78BFA),
-        ThemePreset("Gündüz Ferahlığı", intArrayOf(0xFFE0F2FE.toInt(), 0xFFF0F9FF.toInt(), 0xFFE2E8F0.toInt()), 0xFF0284C7.toInt(), 0x250284C7)
+        ThemePreset(
+            "Nova Stüdyo",
+            intArrayOf(0xFF0A2432.toInt(), 0xFF0A1620.toInt(), 0xFF070D14.toInt()),
+            0xFF2DD4BF.toInt(),
+            0x522DD4BF
+        ),
+        ThemePreset(
+            "Gece Mavisi",
+            intArrayOf(0xFF172554.toInt(), 0xFF0B132B.toInt(), 0xFF050811.toInt()),
+            0xFF38BDF8.toInt(),
+            0x5238BDF8
+        ),
+        ThemePreset(
+            "Zümrüt Akşam",
+            intArrayOf(0xFF064E3B.toInt(), 0xFF082026.toInt(), 0xFF050B0E.toInt()),
+            0xFF34D399.toInt(),
+            0x5234D399
+        ),
+        ThemePreset(
+            "Derin Mor",
+            intArrayOf(0xFF2E1065.toInt(), 0xFF130929.toInt(), 0xFF07050E.toInt()),
+            0xFFA78BFA.toInt(),
+            0x52A78BFA
+        ),
+        ThemePreset(
+            "Gündüz Ferahlığı",
+            intArrayOf(0xFFE0F2FE.toInt(), 0xFFF0F9FF.toInt(), 0xFFE2E8F0.toInt()),
+            0xFF0284C7.toInt(),
+            0x2E0284C7
+        ),
+        ThemePreset(
+            "Kızıl Sinema",
+            intArrayOf(0xFF450A0A.toInt(), 0xFF1F090D.toInt(), 0xFF0C0508.toInt()),
+            0xFFFB7185.toInt(),
+            0x52FB7185
+        ),
+        ThemePreset(
+            "Kehribar Altın",
+            intArrayOf(0xFF451A03.toInt(), 0xFF1E1308.toInt(), 0xFF0B0804.toInt()),
+            0xFFFBBF24.toInt(),
+            0x52FBBF24
+        ),
+        ThemePreset(
+            "Siber Camgöbeği",
+            intArrayOf(0xFF083344.toInt(), 0xFF091E2C.toInt(), 0xFF050D14.toInt()),
+            0xFF22D3EE.toInt(),
+            0x5222D3EE
+        )
     )
 
     private val clockRunnable = object : Runnable {
@@ -139,6 +183,7 @@ class MainActivity : AppCompatActivity() {
         })
 
         repo = AppRepository(this)
+        currentPresetIndex = repo.getSavedThemeIndex().coerceIn(0, presets.lastIndex)
         setContentView(buildRootUi())
         syncAutoThemeIfEnabled()
         applyTheme()
@@ -216,7 +261,7 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            setPadding(dp(28), dp(18), dp(28), dp(10))
+            setPadding(dp(24), dp(14), dp(24), dp(10))
         }
 
         val topBar = LinearLayout(this).apply {
@@ -234,7 +279,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(14) }
+            ).apply { marginEnd = dp(12) }
         }
         brandTopText = TextView(this).apply {
             text = "NOVA"
@@ -255,7 +300,7 @@ class MainActivity : AppCompatActivity() {
         topBar.addView(brandBox)
 
         clockView = TickClockView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(82), dp(82))
+            layoutParams = LinearLayout.LayoutParams(dp(80), dp(80))
         }
         topBar.addView(clockView)
 
@@ -264,15 +309,15 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(12) }
+            ).apply { marginStart = dp(11) }
         }
         greetingText = TextView(this).apply {
-            textSize = 20f
+            textSize = 19.5f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }
         dateText = TextView(this).apply {
-            textSize = 12.5f
+            textSize = 12f
             setTextColor(0xFFA5F3FC.toInt())
         }
         greetCol.addView(greetingText)
@@ -282,20 +327,21 @@ class MainActivity : AppCompatActivity() {
         networkBadge = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(11), dp(7), dp(12), dp(7))
+            setPadding(dp(10), dp(7), dp(11), dp(7))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(12) }
+            ).apply { marginStart = dp(10) }
             background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 14)
         }
         networkIcon = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(7) }
+            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(6) }
         }
         networkLabel = TextView(this).apply {
-            text = "Ağ Kontrol Ediliyor"
+            text = "Ağ"
             textSize = 11.5f
             typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1
             setTextColor(Color.WHITE)
         }
         networkBadge.addView(networkIcon)
@@ -306,26 +352,29 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(12), dp(7), dp(14), dp(7))
+            setPadding(dp(11), dp(7), dp(12), dp(7))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(10) }
+            ).apply { marginStart = dp(8) }
             background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 14)
         }
         weatherEmoji = TextView(this).apply {
             textSize = 10.5f
             typeface = Typeface.DEFAULT_BOLD
-            setPadding(0, 0, dp(8), 0)
+            setPadding(0, 0, dp(7), 0)
         }
         val weatherInfoCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         weatherTemp = TextView(this).apply {
-            textSize = 13f
+            textSize = 12.5f
             typeface = Typeface.DEFAULT_BOLD
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
             setTextColor(Color.WHITE)
         }
         weatherCity = TextView(this).apply {
             textSize = 10.5f
+            maxLines = 1
             setTextColor(0xFF94A3B8.toInt())
         }
         weatherInfoCol.addView(weatherTemp)
@@ -341,14 +390,10 @@ class MainActivity : AppCompatActivity() {
         topBar.addView(makeActionChip("Ara", R.drawable.ic_nova_search, 0xFF38BDF8.toInt()) {
             toggleSearchBar()
         })
-        topBar.addView(makeActionChip("Sıra", R.drawable.ic_nova_sort, 0xFFFBBF24.toInt()) {
-            sortModeIndex = (sortModeIndex + 1) % sortModes.size
-            Toast.makeText(this, "Sıralama: ${sortModes[sortModeIndex]}", Toast.LENGTH_SHORT).show()
-            applyAppFilter()
-        })
         topBar.addView(makeActionChip("Tema", R.drawable.ic_nova_wallpaper, 0xFFC084FC.toInt()) {
             repo.setAutoThemeEnabled(false)
             currentPresetIndex = (currentPresetIndex + 1) % presets.size
+            repo.setSavedThemeIndex(currentPresetIndex)
             applyTheme()
         })
         topBar.addView(makeActionChip("Kontrol", R.drawable.ic_nova_control, 0xFF34D399.toInt()) {
@@ -471,13 +516,30 @@ class MainActivity : AppCompatActivity() {
         }
         mainColumn.addView(appsRecycler)
 
+        val footerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(6), dp(4), dp(6), 0)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
         footerStatusText = TextView(this).apply {
             text = "Dreamstar Nova 2  •  OK: Aç  •  Uzun Bas: Menü"
             textSize = 11.5f
             setTextColor(0xFF94A3B8.toInt())
-            setPadding(dp(6), dp(4), dp(6), 0)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        mainColumn.addView(footerStatusText)
+        footerThemeText = TextView(this).apply {
+            text = "Tema: Nova Stüdyo"
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(0xFF2DD4BF.toInt())
+        }
+        footerRow.addView(footerStatusText)
+        footerRow.addView(footerThemeText)
+        mainColumn.addView(footerRow)
 
         rootLayout.addView(mainColumn)
         return rootLayout
@@ -503,9 +565,9 @@ class MainActivity : AppCompatActivity() {
             )
         val isEth = caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
         val transportText = when {
-            isEth -> "Ethernet Bağlı"
-            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "Wi-Fi Bağlı"
-            else -> "Ağ Bağlantısı Yok"
+            isEth -> "Ethernet"
+            caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true -> "Wi-Fi"
+            else -> "Ağ Yok"
         }
         val iconColor = when {
             !connected -> 0xFFF87171.toInt()
@@ -514,7 +576,13 @@ class MainActivity : AppCompatActivity() {
         }
 
         networkLabel.text = transportText
-        networkLabel.setTextColor(if (connected) Color.WHITE else 0xFFF87171.toInt())
+        networkLabel.setTextColor(
+            if (connected) {
+                if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt()
+            } else {
+                0xFFF87171.toInt()
+            }
+        )
         networkIcon.setImageDrawable(tintedVector(R.drawable.ic_nova_wifi, iconColor))
     }
 
@@ -546,6 +614,7 @@ class MainActivity : AppCompatActivity() {
         val hiddenCount = repo.getHiddenPackages().size
 
         val options = arrayOf(
+            "Sıralama Modu: ${sortModes[sortModeIndex]}",
             "Çocuk Modu: ${if (kidsActive) "AÇIK (Sadece Sabitlenenler)" else "KAPALI"}",
             "Otomatik Gece/Gündüz Tema: ${if (autoThemeActive) "AÇIK" else "KAPALI"}",
             "Gizlenen Uygulamaları Geri Getir ($hiddenCount uygulama)",
@@ -556,11 +625,16 @@ class MainActivity : AppCompatActivity() {
 
         activeDialog?.dismiss()
         activeDialog = AlertDialog.Builder(this)
-            .setTitle("Nova Launcher v5.2 — Kontrol Merkezi")
+            .setTitle("Nova Launcher v5.3 — Kontrol Merkezi")
             .setItems(options) { d, which ->
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 when (which) {
                     0 -> {
+                        sortModeIndex = (sortModeIndex + 1) % sortModes.size
+                        Toast.makeText(this, "Sıralama: ${sortModes[sortModeIndex]}", Toast.LENGTH_SHORT).show()
+                        applyAppFilter()
+                    }
+                    1 -> {
                         val next = !kidsActive
                         if (next && repo.getPinnedPackages().isEmpty()) {
                             Toast.makeText(this, "Önce en az bir uygulamayı sabitleyin", Toast.LENGTH_LONG).show()
@@ -570,7 +644,7 @@ class MainActivity : AppCompatActivity() {
                             Toast.makeText(this, if (next) "Çocuk Modu açıldı" else "Çocuk Modu kapatıldı", Toast.LENGTH_SHORT).show()
                         }
                     }
-                    1 -> {
+                    2 -> {
                         val next = !autoThemeActive
                         repo.setAutoThemeEnabled(next)
                         if (next) {
@@ -579,19 +653,20 @@ class MainActivity : AppCompatActivity() {
                         }
                         Toast.makeText(this, if (next) "Otomatik tema etkin" else "Manuel tema seçimi etkin", Toast.LENGTH_SHORT).show()
                     }
-                    2 -> {
+                    3 -> {
                         repo.clearHiddenPackages()
                         loadApps()
                         Toast.makeText(this, "Gizlenen tüm uygulamalar geri getirildi", Toast.LENGTH_SHORT).show()
                     }
-                    3 -> {
+                    4 -> {
                         val json = repo.exportBackupJson()
                         clipboard.setPrimaryClip(ClipData.newPlainText("NovaLauncherBackup", json))
                         Toast.makeText(this, "Ayarlar JSON olarak panoya kopyalandı", Toast.LENGTH_SHORT).show()
                     }
-                    4 -> {
+                    5 -> {
                         val clipText = clipboard.primaryClip?.getItemAt(0)?.text?.toString().orEmpty()
                         if (repo.importBackupJson(clipText)) {
+                            currentPresetIndex = repo.getSavedThemeIndex().coerceIn(0, presets.lastIndex)
                             syncAutoThemeIfEnabled()
                             applyTheme()
                             loadApps()
@@ -682,12 +757,12 @@ class MainActivity : AppCompatActivity() {
     private fun makeActionChip(label: String, iconRes: Int, iconTint: Int, onClick: () -> Unit): TextView {
         return TextView(this).apply {
             text = label
-            textSize = 11f
+            textSize = 11.5f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
             compoundDrawablePadding = dp(5)
             setCompoundDrawablesRelative(tintedVector(iconRes, iconTint), null, null, null)
-            setPadding(dp(9), dp(6), dp(10), dp(6))
+            setPadding(dp(10), dp(7), dp(11), dp(7))
             isFocusable = true
             isFocusableInTouchMode = false
             background = makeCardBg(0xCC132634.toInt(), 0xFF2B4A5E.toInt(), 11)
@@ -771,18 +846,21 @@ class MainActivity : AppCompatActivity() {
         brandSubText.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
 
         greetingText.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
-        dateText.setTextColor(if (isNightTheme) 0xFF94A3B8.toInt() else 0xFF475569.toInt())
-        footerStatusText.setTextColor(if (isNightTheme) 0xFF94A3B8.toInt() else 0xFF475569.toInt())
+        dateText.setTextColor(if (isNightTheme) 0xFFCBD5E1.toInt() else 0xFF334155.toInt())
+        footerStatusText.setTextColor(if (isNightTheme) 0xFFCBD5E1.toInt() else 0xFF334155.toInt())
+        footerThemeText.text = "Tema: ${theme.name}"
+        footerThemeText.setTextColor(theme.accent)
         weatherEmoji.setTextColor(theme.accent)
         weatherTemp.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
+        weatherCity.setTextColor(if (isNightTheme) 0xFF94A3B8.toInt() else 0xFF475569.toInt())
         weatherCard.background = makeCardBg(
-            if (isNightTheme) 0xCC132634.toInt() else Color.WHITE,
-            if (isNightTheme) 0xFF2B4A5E.toInt() else 0xFFCBD5E1.toInt(),
+            if (isNightTheme) 0xCC132634.toInt() else 0xF2FFFFFF.toInt(),
+            if (isNightTheme) theme.accent else 0xFF94A3B8.toInt(),
             14
         )
         networkBadge.background = makeCardBg(
-            if (isNightTheme) 0xCC132634.toInt() else Color.WHITE,
-            if (isNightTheme) 0xFF2B4A5E.toInt() else 0xFFCBD5E1.toInt(),
+            if (isNightTheme) 0xCC132634.toInt() else 0xF2FFFFFF.toInt(),
+            if (isNightTheme) 0xFF2B4A5E.toInt() else 0xFF94A3B8.toInt(),
             14
         )
         updateNetworkBadge()
@@ -869,7 +947,7 @@ class MainActivity : AppCompatActivity() {
             val info = WeatherService.fetchCurrentWeather()
             if (info != null) {
                 weatherEmoji.text = info.codeLabel
-                weatherTemp.text = "${info.temperatureC}°C  •  ${info.description}"
+                weatherTemp.text = "${info.temperatureC}°C • ${info.codeLabel}"
                 weatherCity.text = info.city
                 weatherCard.visibility = View.VISIBLE
             }
