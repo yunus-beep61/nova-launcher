@@ -94,7 +94,7 @@ class AppRepository(private val context: Context) {
 
     fun exportBackupJson(): String {
         val root = JSONObject()
-        root.put("version", "5.4.0-Pro")
+        root.put("version", "5.5.0-Pro")
         root.put("kidsMode", isKidsModeEnabled())
         root.put("autoTheme", isAutoThemeEnabled())
         root.put("themeIndex", getSavedThemeIndex())
