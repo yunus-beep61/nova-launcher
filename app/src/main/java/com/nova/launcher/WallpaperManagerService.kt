@@ -81,7 +81,7 @@ object WallpaperManagerService {
                 connectTimeout = 9000
                 readTimeout = 15000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.4")
+                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.5")
             }
             if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                 conn.inputStream.use { input ->

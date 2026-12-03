@@ -159,7 +159,7 @@ object PrayerTimesService {
             conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 6000
                 readTimeout = 6000
-                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.4")
+                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.5")
             }
             if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                 conn.inputStream.bufferedReader().use { it.readText() }

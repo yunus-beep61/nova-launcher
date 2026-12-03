@@ -51,6 +51,10 @@ class AppRepository(private val context: Context) {
     fun getSavedWallpaperIndex(): Int = prefs.getInt("wallpaper_scene_index", 1)
     fun setSavedWallpaperIndex(index: Int) { prefs.edit().putInt("wallpaper_scene_index", index).apply() }
 
+    // 0: Küçük (8 sütun / 54dp), 1: Orta (7 sütun / 64dp), 2: Büyük (6 sütun / 74dp)
+    fun getIconSizePreset(): Int = prefs.getInt("icon_size_preset", 1).coerceIn(0, 2)
+    fun setIconSizePreset(preset: Int) { prefs.edit().putInt("icon_size_preset", preset.coerceIn(0, 2)).apply() }
+
     fun getAppGroup(packageName: String): String =
         prefs.getString("group_$packageName", "Medya") ?: "Medya"
 
@@ -97,12 +101,13 @@ class AppRepository(private val context: Context) {
 
     fun exportBackupJson(): String {
         val root = JSONObject()
-        root.put("version", "6.4.0-Premium")
+        root.put("version", "6.5.0-Premium")
         root.put("kidsMode", isKidsModeEnabled())
         root.put("autoTheme", isAutoThemeEnabled())
         root.put("adaptiveAmbient", isAdaptiveAmbientEnabled())
         root.put("themeIndex", getSavedThemeIndex())
         root.put("wallpaperIndex", getSavedWallpaperIndex())
+        root.put("iconSizePreset", getIconSizePreset())
         root.put("pinned", JSONArray(getPinnedPackages().toList()))
         root.put("hidden", JSONArray(getHiddenPackages().toList()))
         val groupsObj = JSONObject()
@@ -120,10 +125,11 @@ class AppRepository(private val context: Context) {
             val root = JSONObject(raw)
             val editor = prefs.edit()
             editor.putBoolean("kids_mode", root.optBoolean("kidsMode", false))
-            editor.putBoolean("auto_theme", root.optBoolean("autoTheme", false))
-            editor.putBoolean("adaptive_ambient", root.optBoolean("adaptiveAmbient", true))
+            editor.putBoolean("autoTheme", root.optBoolean("autoTheme", false))
+            editor.putBoolean("adaptiveAmbient", root.optBoolean("adaptiveAmbient", true))
             editor.putInt("theme_preset_index", root.optInt("themeIndex", 0))
             editor.putInt("wallpaper_scene_index", root.optInt("wallpaperIndex", 1))
+            editor.putInt("icon_size_preset", root.optInt("iconSizePreset", 1).coerceIn(0, 2))
 
             val pinnedArr = root.optJSONArray("pinned") ?: JSONArray()
             val pinnedSet = mutableSetOf<String>()
