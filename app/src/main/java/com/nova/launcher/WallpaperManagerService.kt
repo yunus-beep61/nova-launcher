@@ -21,32 +21,32 @@ object WallpaperManagerService {
     val scenes = listOf(
         WallpaperScene(
             id = "none",
-            title = "Tema Gradyanı (Resimsiz)",
+            title = "Stüdyo Gradyanı",
             url = ""
         ),
         WallpaperScene(
             id = "aurora_peaks",
-            title = "4K Kuzey Işıkları ve Dağlar",
+            title = "4K Kuzey Işıkları",
             url = "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
             id = "cyber_horizon",
-            title = "4K Gece Ufku ve Neon Şehir",
+            title = "4K Gece Ufku",
             url = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
             id = "deep_nebula",
-            title = "4K Derin Uzay ve Nebula",
+            title = "4K Derin Nebula",
             url = "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
             id = "alpine_lake",
-            title = "4K Sakin Göl ve Alp Zirvesi",
+            title = "4K Alp Zirvesi",
             url = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
             id = "studio_abstract",
-            title = "4K Stüdyo Dalga Dokusu",
+            title = "4K Stüdyo Dalga",
             url = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=3840&q=85"
         )
     )
@@ -76,7 +76,7 @@ object WallpaperManagerService {
                 connectTimeout = 9000
                 readTimeout = 15000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "NovaLauncherTV/5.5")
+                setRequestProperty("User-Agent", "NovaLauncherTV/6.0")
             }
             if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                 conn.inputStream.use { input ->

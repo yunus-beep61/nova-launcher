@@ -42,6 +42,9 @@ class AppRepository(private val context: Context) {
     fun isAutoThemeEnabled(): Boolean = prefs.getBoolean("auto_theme", false)
     fun setAutoThemeEnabled(enabled: Boolean) { prefs.edit().putBoolean("auto_theme", enabled).apply() }
 
+    fun isAdaptiveAmbientEnabled(): Boolean = prefs.getBoolean("adaptive_ambient", true)
+    fun setAdaptiveAmbientEnabled(enabled: Boolean) { prefs.edit().putBoolean("adaptive_ambient", enabled).apply() }
+
     fun getSavedThemeIndex(): Int = prefs.getInt("theme_preset_index", 0)
     fun setSavedThemeIndex(index: Int) { prefs.edit().putInt("theme_preset_index", index).apply() }
 
@@ -94,9 +97,10 @@ class AppRepository(private val context: Context) {
 
     fun exportBackupJson(): String {
         val root = JSONObject()
-        root.put("version", "5.5.0-Pro")
+        root.put("version", "6.0.0-Signature")
         root.put("kidsMode", isKidsModeEnabled())
         root.put("autoTheme", isAutoThemeEnabled())
+        root.put("adaptiveAmbient", isAdaptiveAmbientEnabled())
         root.put("themeIndex", getSavedThemeIndex())
         root.put("wallpaperIndex", getSavedWallpaperIndex())
         root.put("pinned", JSONArray(getPinnedPackages().toList()))
@@ -117,6 +121,7 @@ class AppRepository(private val context: Context) {
             val editor = prefs.edit()
             editor.putBoolean("kids_mode", root.optBoolean("kidsMode", false))
             editor.putBoolean("auto_theme", root.optBoolean("autoTheme", false))
+            editor.putBoolean("adaptive_ambient", root.optBoolean("adaptiveAmbient", true))
             editor.putInt("theme_preset_index", root.optInt("themeIndex", 0))
             editor.putInt("wallpaper_scene_index", root.optInt("wallpaperIndex", 1))
 

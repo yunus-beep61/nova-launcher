@@ -17,9 +17,9 @@ data class WeatherInfo(
 object WeatherService {
     suspend fun fetchCurrentWeather(): WeatherInfo? = withContext(Dispatchers.IO) {
         try {
-            var city = "Gebze"
-            var lat = 40.8028
-            var lon = 29.4307
+            var city = "Darıca"
+            var lat = 40.7747
+            var lon = 29.4008
 
             val geoRaw = httpGet("https://ipwho.is/")
             if (geoRaw != null) {
