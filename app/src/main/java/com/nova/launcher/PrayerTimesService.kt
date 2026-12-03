@@ -31,7 +31,6 @@ data class NextPrayerStatus(
 
 object PrayerTimesService {
 
-    // Gebze, Kocaeli — Diyanet İşleri Başkanlığı (Method 13) vakitleri
     private const val GEBZE_LAT = 40.8028
     private const val GEBZE_LON = 29.4307
 
@@ -160,7 +159,7 @@ object PrayerTimesService {
             conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 6000
                 readTimeout = 6000
-                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.2")
+                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.4")
             }
             if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                 conn.inputStream.bufferedReader().use { it.readText() }

@@ -17,7 +17,6 @@ data class WeatherInfo(
 object WeatherService {
     suspend fun fetchCurrentWeather(): WeatherInfo? = withContext(Dispatchers.IO) {
         try {
-            // Gebze, Kocaeli koordinatları
             val city = "Gebze"
             val lat = 40.8028
             val lon = 29.4307

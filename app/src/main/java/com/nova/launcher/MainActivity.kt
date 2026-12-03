@@ -7,7 +7,6 @@ import android.content.*
 import android.graphics.*
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
-import android.graphics.drawable.LayerDrawable
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -42,7 +41,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var repo: AppRepository
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val clockHandler = Handler(Looper.getMainLooper())
-    private val springInterpolator = OvershootInterpolator(1.25f)
+    private val springInterpolator = OvershootInterpolator(1.20f)
     private val settleInterpolator = DecelerateInterpolator(1.8f)
 
     private lateinit var rootLayout: FrameLayout
@@ -50,6 +49,15 @@ class MainActivity : AppCompatActivity() {
     private lateinit var brandTopText: TextView
     private lateinit var brandDividerText: TextView
     private lateinit var brandSubText: TextView
+
+    // Üst Kontrol Dock'u (Tek ve düzenli cam panel)
+    private lateinit var topCommandDock: LinearLayout
+    private lateinit var statusIconsRow: LinearLayout
+    private lateinit var networkIcon: ImageView
+    private lateinit var networkLabelText: TextView
+
+    // Sol Bilgi & Saat Kartı
+    private lateinit var clockHeroCard: LinearLayout
     private lateinit var clockDigitalText: TextView
     private lateinit var greetingText: TextView
     private lateinit var dateText: TextView
@@ -57,17 +65,13 @@ class MainActivity : AppCompatActivity() {
     private lateinit var weatherTemp: TextView
     private lateinit var weatherCity: TextView
 
-    // Gebze Ezan Vakti takip kartı bileşenleri
+    // Sağ Gebze Ezan Vakti Kartı (Eşit yükseklik ve simetrik hizalama)
     private lateinit var prayerCard: LinearLayout
     private lateinit var prayerNextTitle: TextView
     private lateinit var prayerCountdownText: TextView
     private val prayerSlotViews = linkedMapOf<String, Pair<TextView, TextView>>()
     private var currentGebzeSchedule: PrayerSchedule? = null
 
-    private lateinit var topSearchPill: LinearLayout
-    private lateinit var topSearchPillText: TextView
-    private lateinit var statusIconsRow: LinearLayout
-    private lateinit var networkIcon: ImageView
     private lateinit var searchBarRow: LinearLayout
     private lateinit var searchInput: EditText
     private lateinit var featuredLabel: TextView
@@ -98,7 +102,6 @@ class MainActivity : AppCompatActivity() {
         val glowCenter: Int
     )
 
-    // Türkiye Temaları
     private val presets = listOf(
         ThemePreset(
             "Ay Yıldız Gece",
@@ -152,6 +155,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val netReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            updateNetworkBadge()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -200,8 +209,12 @@ class MainActivity : AppCompatActivity() {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(pkgReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+            @Suppress("DEPRECATION")
+            registerReceiver(netReceiver, IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION), Context.RECEIVER_NOT_EXPORTED)
         } else {
             registerReceiver(pkgReceiver, filter)
+            @Suppress("DEPRECATION")
+            registerReceiver(netReceiver, IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION))
         }
 
         loadApps()
@@ -225,6 +238,7 @@ class MainActivity : AppCompatActivity() {
         ambientAnimator?.cancel()
         clockHandler.removeCallbacks(clockRunnable)
         try { unregisterReceiver(pkgReceiver) } catch (_: Exception) {}
+        try { unregisterReceiver(netReceiver) } catch (_: Exception) {}
         scope.cancel()
         super.onDestroy()
     }
@@ -233,7 +247,7 @@ class MainActivity : AppCompatActivity() {
         TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics
     ).toInt()
 
-    private fun tintedVector(drawableRes: Int, color: Int, sizeDp: Int = 15): Drawable? {
+    private fun tintedVector(drawableRes: Int, color: Int, sizeDp: Int = 14): Drawable? {
         val base = ContextCompat.getDrawable(this, drawableRes)?.mutate() ?: return null
         val wrapped = DrawableCompat.wrap(base)
         DrawableCompat.setTint(wrapped, color)
@@ -267,145 +281,171 @@ class MainActivity : AppCompatActivity() {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT
             )
-            setPadding(dp(36), dp(18), dp(36), dp(16))
+            setPadding(dp(28), dp(14), dp(28), dp(14))
         }
 
-        // Üst Satır 1: NOVA / TÜRKİYE, Ara hapı ve bağlantı ikonları
-        val brandRow = LinearLayout(this).apply {
+        // 1. ÜST SATIR: Sol Marka Başlığı + Sağda Tek Birleşik Premium Kontrol Dock'u (Ara, TR Tema, 4K Türkiye, Kontrol, Sistem + Wi-Fi/ETH)
+        val topHeaderBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            ).apply { bottomMargin = dp(8) }
         }
 
+        val brandGroup = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
         brandTopText = TextView(this).apply {
             text = "NOVA"
-            textSize = 18f
+            textSize = 17f
             letterSpacing = 0.08f
             typeface = Typeface.create("sans-serif-black", Typeface.BOLD)
             setTextColor(Color.WHITE)
         }
         brandDividerText = TextView(this).apply {
-            text = " / "
-            textSize = 14f
-            setTextColor(0x88FFFFFF.toInt())
+            text = "  •  "
+            textSize = 12f
+            setTextColor(0x66FFFFFF)
         }
         brandSubText = TextView(this).apply {
             text = "TÜRKİYE • GEBZE"
-            textSize = 11.5f
-            letterSpacing = 0.14f
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            textSize = 11f
+            letterSpacing = 0.12f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
             setTextColor(0xCCFFFFFF.toInt())
         }
-        brandRow.addView(brandTopText)
-        brandRow.addView(brandDividerText)
-        brandRow.addView(brandSubText)
+        brandGroup.addView(brandTopText)
+        brandGroup.addView(brandDividerText)
+        brandGroup.addView(brandSubText)
+        topHeaderBar.addView(brandGroup)
 
-        brandRow.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(18), 1)
-        })
-
-        topSearchPill = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(14), dp(5), dp(18), dp(5))
-            isFocusable = true
-            isFocusableInTouchMode = false
-            background = makeCardBg(0xB80E1B26.toInt(), 0x33FFFFFF, 16, 1)
-            layoutParams = LinearLayout.LayoutParams(dp(200), dp(30))
-
-            val sIcon = ImageView(this@MainActivity).apply {
-                setImageDrawable(tintedVector(R.drawable.ic_nova_search, 0xFF94A3B8.toInt(), 13))
-                layoutParams = LinearLayout.LayoutParams(dp(14), dp(14)).apply { marginEnd = dp(8) }
-            }
-            topSearchPillText = TextView(this@MainActivity).apply {
-                text = "Ara"
-                textSize = 12f
-                setTextColor(0xFFCBD5E1.toInt())
-            }
-            addView(sIcon)
-            addView(topSearchPillText)
-
-            setOnFocusChangeListener { v, hasFocus ->
-                val accent = presets[currentPresetIndex].accent
-                v.background = if (hasFocus) {
-                    makeCardBg(0xE0162B3B.toInt(), accent, 16, 2)
-                } else {
-                    makeCardBg(0xB80E1B26.toInt(), 0x33FFFFFF, 16, 1)
-                }
-                animateCardAndIcon(v, null, hasFocus)
-            }
-            setOnClickListener { toggleSearchBar() }
-        }
-        brandRow.addView(topSearchPill)
-
-        brandRow.addView(View(this).apply {
+        topHeaderBar.addView(View(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
         })
 
+        // Tek Birleşik Sağ Kontrol Dock'u (Dağınık çift "Ara" ve üst-alt karmaşasını ortadan kaldırır)
+        topCommandDock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = makeCardBg(0xC80D1824.toInt(), 0x2EFFFFFF, 10, 1)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        topCommandDock.addView(makeDockPillButton("Ara", R.drawable.ic_nova_search, 0xFF94A3B8.toInt()) {
+            toggleSearchBar()
+        })
+        topCommandDock.addView(makeDockDivider())
+        topCommandDock.addView(makeDockPillButton("TR Tema", R.drawable.ic_nova_wallpaper, 0xFFF43F5E.toInt()) {
+            repo.setAutoThemeEnabled(false)
+            currentPresetIndex = (currentPresetIndex + 1) % presets.size
+            repo.setSavedThemeIndex(currentPresetIndex)
+            Toast.makeText(this, "Tema: ${presets[currentPresetIndex].name}", Toast.LENGTH_SHORT).show()
+            applyTheme()
+        })
+        topCommandDock.addView(makeDockDivider())
+        topCommandDock.addView(makeDockPillButton("4K Sahne", R.drawable.ic_nova_wallpaper, 0xFF2DD4BF.toInt()) {
+            cycle4kWallpaper()
+        })
+        topCommandDock.addView(makeDockDivider())
+        topCommandDock.addView(makeDockPillButton("Kontrol", R.drawable.ic_nova_control, 0xFFE2E8F0.toInt()) {
+            showNovaControlDialog()
+        })
+        topCommandDock.addView(makeDockDivider())
+        topCommandDock.addView(makeDockPillButton("Sistem", R.drawable.ic_nova_settings, 0xFFE2E8F0.toInt()) {
+            startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        })
+        topCommandDock.addView(makeDockDivider())
+
+        // Dock içinde hizalı Wi-Fi / Kablolu Bağlantı Rozeti
         statusIconsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+            background = makeCardBg(0x441E293B.toInt(), 0x22FFFFFF, 7, 1)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
         }
         networkIcon = ImageView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16)).apply { marginEnd = dp(10) }
+            layoutParams = LinearLayout.LayoutParams(dp(13), dp(13)).apply { marginEnd = dp(5) }
         }
-        val tvBadgeIcon = ImageView(this).apply {
-            setImageDrawable(tintedVector(R.drawable.ic_nova_control, 0xFFCBD5E1.toInt(), 15))
-            layoutParams = LinearLayout.LayoutParams(dp(16), dp(16))
+        networkLabelText = TextView(this).apply {
+            text = "WI-FI"
+            textSize = 10f
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.04f
+            setTextColor(0xFF34D399.toInt())
         }
         statusIconsRow.addView(networkIcon)
-        statusIconsRow.addView(tvBadgeIcon)
-        brandRow.addView(statusIconsRow)
+        statusIconsRow.addView(networkLabelText)
+        topCommandDock.addView(statusIconsRow)
 
-        mainColumn.addView(brandRow)
+        topHeaderBar.addView(topCommandDock)
+        mainColumn.addView(topHeaderBar)
 
-        // Üst Satır 2: Büyük saat + Bilgi sütunu + Ortada Gebze Ezan Vakti Paneli + Sağda 5 kısayol
-        val infoAndActionsRow = LinearLayout(this).apply {
+        // 2. BÖLÜM: SİMETRİK İKİLİ BİLGİ KARTI (Sol: Saat & Hava Kartı | Sağ: Gebze Ezan Vakitleri Kartı — Tam Eşit Yükseklik)
+        val dualWidgetsRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(6); bottomMargin = dp(8) }
+                dp(68)
+            ).apply { bottomMargin = dp(8) }
+        }
+
+        // Sol Kart: Saat + Tarih + Hava Durumu
+        clockHeroCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(16), dp(8), dp(18), dp(8))
+            background = makeCardBg(0xC80D1824.toInt(), 0x2EFFFFFF, 10, 1)
+            layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                1f
+            ).apply { marginEnd = dp(10) }
         }
 
         clockDigitalText = TextView(this).apply {
-            text = "19:04"
-            textSize = 40f
+            text = "16:26"
+            textSize = 36f
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             fontFeatureSettings = "tnum"
             setTextColor(Color.WHITE)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(12) }
+            ).apply { marginEnd = dp(14) }
         }
-        infoAndActionsRow.addView(clockDigitalText)
+        clockHeroCard.addView(clockDigitalText)
 
         val metaColumn = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
+                0,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginEnd = dp(14) }
+                1f
+            )
         }
 
         greetingText = TextView(this).apply {
-            text = "İyi Akşamlar"
+            text = "İyi Günler"
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }
         dateText = TextView(this).apply {
             text = "Perşembe, 3 Aralık"
-            textSize = 11f
+            textSize = 10.5f
             setTextColor(0xFF94A3B8.toInt())
         }
 
@@ -416,19 +456,19 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(3) }
+            ).apply { topMargin = dp(2) }
         }
         val sunDot = ImageView(this).apply {
-            setImageDrawable(tintedVector(R.drawable.ic_nova_spark, 0xFFFBBF24.toInt(), 12))
-            layoutParams = LinearLayout.LayoutParams(dp(13), dp(13)).apply { marginEnd = dp(4) }
+            setImageDrawable(tintedVector(R.drawable.ic_nova_spark, 0xFFFBBF24.toInt(), 11))
+            layoutParams = LinearLayout.LayoutParams(dp(11), dp(11)).apply { marginEnd = dp(4) }
         }
         weatherTemp = TextView(this).apply {
-            textSize = 11.5f
+            textSize = 10.5f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
         }
         weatherCity = TextView(this).apply {
-            textSize = 10.5f
+            textSize = 10f
             setTextColor(0xFF94A3B8.toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -442,55 +482,33 @@ class MainActivity : AppCompatActivity() {
         metaColumn.addView(greetingText)
         metaColumn.addView(dateText)
         metaColumn.addView(weatherCard)
-        infoAndActionsRow.addView(metaColumn)
+        clockHeroCard.addView(metaColumn)
 
-        // Gebze Ezan Vakti Canlı Takip Kartı
+        dualWidgetsRow.addView(clockHeroCard)
+
+        // Sağ Kart: Gebze Ezan Vakitleri (Saat kartıyla aynı yükseklikte ve 6 eşit kutucuklu)
         prayerCard = buildGebzePrayerCard()
-        infoAndActionsRow.addView(prayerCard)
+        dualWidgetsRow.addView(prayerCard)
 
-        infoAndActionsRow.addView(View(this).apply {
-            layoutParams = LinearLayout.LayoutParams(0, 1, 1f)
-        })
+        mainColumn.addView(dualWidgetsRow)
 
-        infoAndActionsRow.addView(makeTopIconButton("Ara", R.drawable.ic_nova_search, 0xFF94A3B8.toInt()) {
-            toggleSearchBar()
-        })
-        infoAndActionsRow.addView(makeTopIconButton("TR Tema", R.drawable.ic_nova_wallpaper, 0xFFF43F5E.toInt()) {
-            repo.setAutoThemeEnabled(false)
-            currentPresetIndex = (currentPresetIndex + 1) % presets.size
-            repo.setSavedThemeIndex(currentPresetIndex)
-            Toast.makeText(this, "Tema: ${presets[currentPresetIndex].name}", Toast.LENGTH_SHORT).show()
-            applyTheme()
-        })
-        infoAndActionsRow.addView(makeTopIconButton("4K Türkiye", R.drawable.ic_nova_wallpaper, 0xFF2DD4BF.toInt()) {
-            cycle4kWallpaper()
-        })
-        infoAndActionsRow.addView(makeTopIconButton("Kontrol", R.drawable.ic_nova_control, 0xFFCBD5E1.toInt()) {
-            showNovaControlDialog()
-        })
-        infoAndActionsRow.addView(makeTopIconButton("Sistem", R.drawable.ic_nova_settings, 0xFFCBD5E1.toInt()) {
-            startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        })
-
-        mainColumn.addView(infoAndActionsRow)
-
-        // Arama Satırı
+        // Arama Satırı (Sadece Ara'ya basınca açılır)
         searchBarRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             visibility = View.GONE
-            setPadding(dp(14), dp(6), dp(14), dp(6))
-            background = makeCardBg(0xE60D1C28.toInt(), 0xFFF43F5E.toInt(), 12, 2)
+            setPadding(dp(14), dp(5), dp(14), dp(5))
+            background = makeCardBg(0xE60D1C28.toInt(), 0xFFF43F5E.toInt(), 10, 2)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(8) }
+            ).apply { bottomMargin = dp(6) }
         }
         searchInput = EditText(this).apply {
             hint = "Uygulama ara..."
             setHintTextColor(0xFF94A3B8.toInt())
             setTextColor(Color.WHITE)
-            textSize = 13.5f
+            textSize = 13f
             background = null
             isSingleLine = true
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
@@ -503,7 +521,7 @@ class MainActivity : AppCompatActivity() {
                 override fun afterTextChanged(s: Editable?) {}
             })
         }
-        val clearSearchBtn = makeTopIconButton("Kapat", R.drawable.ic_nova_delete, 0xFFF87171.toInt()) {
+        val clearSearchBtn = makeDockPillButton("Kapat", R.drawable.ic_nova_delete, 0xFFF87171.toInt()) {
             searchInput.setText("")
             currentSearchQuery = ""
             searchBarRow.visibility = View.GONE
@@ -513,15 +531,15 @@ class MainActivity : AppCompatActivity() {
         searchBarRow.addView(clearSearchBtn)
         mainColumn.addView(searchBarRow)
 
-        // HIZLI ERİŞİM Şeridi
+        // 3. BÖLÜM: HIZLI ERİŞİM Şeridi
         featuredLabel = TextView(this).apply {
             text = "HIZLI ERİŞİM"
-            textSize = 11f
+            textSize = 10.5f
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.08f
             setTextColor(0xFFCBD5E1.toInt())
             visibility = View.GONE
-            setPadding(dp(2), 0, 0, dp(5))
+            setPadding(dp(2), 0, 0, dp(4))
         }
         mainColumn.addView(featuredLabel)
 
@@ -533,23 +551,23 @@ class MainActivity : AppCompatActivity() {
             clipToPadding = true
             setHasFixedSize(true)
             layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(50)
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(46)
             ).apply { bottomMargin = dp(8) }
         }
         mainColumn.addView(featuredRecycler)
 
-        // UYGULAMALAR ve Kategori Sekmeleri
+        // 4. BÖLÜM: UYGULAMALAR ve Kategori Sekmeleri
         val appsHeaderRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(5) }
+            ).apply { bottomMargin = dp(4) }
         }
         appsHeaderText = TextView(this).apply {
             text = "UYGULAMALAR"
-            textSize = 11f
+            textSize = 10.5f
             typeface = Typeface.DEFAULT_BOLD
             letterSpacing = 0.08f
             setTextColor(0xFFCBD5E1.toInt())
@@ -562,12 +580,12 @@ class MainActivity : AppCompatActivity() {
         for (cat in categories) {
             val tab = TextView(this).apply {
                 text = cat
-                textSize = 10.5f
+                textSize = 10f
                 typeface = Typeface.DEFAULT_BOLD
                 letterSpacing = 0.05f
                 isFocusable = true
                 isFocusableInTouchMode = false
-                setPadding(dp(11), dp(5), dp(11), dp(5))
+                setPadding(dp(10), dp(4), dp(10), dp(4))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -586,7 +604,7 @@ class MainActivity : AppCompatActivity() {
         }
         mainColumn.addView(appsHeaderRow)
 
-        // 8 Sütunlu Yatay Kart Izgarası
+        // 8 Sütunlu Net Dikdörtgen Kart Izgarası
         appsRecycler = RecyclerView(this).apply {
             layoutManager = GridLayoutManager(this@MainActivity, 8)
             itemAnimator = null
@@ -605,49 +623,95 @@ class MainActivity : AppCompatActivity() {
         return rootLayout
     }
 
-    private fun buildGebzePrayerCard(): LinearLayout {
-        prayerSlotViews.clear()
+    private fun makeDockDivider(): View {
+        return View(this).apply {
+            setBackgroundColor(0x26FFFFFF)
+            layoutParams = LinearLayout.LayoutParams(dp(1), dp(16)).apply {
+                marginStart = dp(4)
+                marginEnd = dp(4)
+            }
+        }
+    }
+
+    private fun makeDockPillButton(label: String, iconRes: Int, tint: Int, onClick: () -> Unit): LinearLayout {
         return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
             isFocusable = true
             isFocusableInTouchMode = false
-            setPadding(dp(12), dp(7), dp(12), dp(7))
-            background = makeCardBg(0xCC0D1824.toInt(), 0x38FFFFFF, 12, 1)
+            setPadding(dp(8), dp(4), dp(9), dp(4))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             )
 
-            // Üst satır: Hilal ikonu + GEBZE EZAN VAKTİ + Kalan süre sayacı
+            val iv = ImageView(this@MainActivity).apply {
+                setImageDrawable(tintedVector(iconRes, tint, 13))
+                layoutParams = LinearLayout.LayoutParams(dp(13), dp(13)).apply { marginEnd = dp(5) }
+            }
+            val tv = TextView(this@MainActivity).apply {
+                text = label
+                textSize = 10.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(if (isNightTheme) 0xFFE2E8F0.toInt() else 0xFF1E293B.toInt())
+            }
+            addView(iv)
+            addView(tv)
+
+            setOnFocusChangeListener { v, hasFocus ->
+                val accent = presets[currentPresetIndex].accent
+                iv.setImageDrawable(tintedVector(iconRes, if (hasFocus) accent else tint, 13))
+                v.background = if (hasFocus) makeCardBg(0xD91E293B.toInt(), accent, 7, 1) else null
+                animateCardAndIcon(v, iv, hasFocus)
+            }
+            setOnClickListener { onClick() }
+        }
+    }
+
+    private fun buildGebzePrayerCard(): LinearLayout {
+        prayerSlotViews.clear()
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            isFocusable = true
+            isFocusableInTouchMode = false
+            setPadding(dp(14), dp(6), dp(14), dp(6))
+            background = makeCardBg(0xC80D1824.toInt(), 0x2EFFFFFF, 10, 1)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+
             val topHeader = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = dp(5) }
+                ).apply { bottomMargin = dp(4) }
             }
 
             val crescent = ImageView(this@MainActivity).apply {
-                setImageDrawable(tintedVector(R.drawable.ic_nova_crescent, 0xFFFBBF24.toInt(), 12))
-                layoutParams = LinearLayout.LayoutParams(dp(13), dp(13)).apply { marginEnd = dp(5) }
+                setImageDrawable(tintedVector(R.drawable.ic_nova_crescent, 0xFFFBBF24.toInt(), 11))
+                layoutParams = LinearLayout.LayoutParams(dp(11), dp(11)).apply { marginEnd = dp(5) }
             }
 
             prayerNextTitle = TextView(this@MainActivity).apply {
                 text = "GEBZE  •  Vakit yükleniyor..."
-                textSize = 10.5f
+                textSize = 10f
                 typeface = Typeface.DEFAULT_BOLD
-                letterSpacing = 0.03f
+                letterSpacing = 0.02f
                 setTextColor(Color.WHITE)
                 layoutParams = LinearLayout.LayoutParams(
+                    0,
                     LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
+                    1f
                 ).apply { marginEnd = dp(10) }
             }
 
             prayerCountdownText = TextView(this@MainActivity).apply {
                 text = "--:--"
-                textSize = 10.5f
+                textSize = 10f
                 typeface = Typeface.DEFAULT_BOLD
                 fontFeatureSettings = "tnum"
                 setTextColor(0xFFFBBF24.toInt())
@@ -658,7 +722,6 @@ class MainActivity : AppCompatActivity() {
             topHeader.addView(prayerCountdownText)
             addView(topHeader)
 
-            // Alt satır: 6 Vakit sütunu (İmsak, Güneş, Öğle, İkindi, Akşam, Yatsı)
             val slotsRow = LinearLayout(this@MainActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -669,10 +732,10 @@ class MainActivity : AppCompatActivity() {
                 val cell = LinearLayout(this@MainActivity).apply {
                     orientation = LinearLayout.VERTICAL
                     gravity = Gravity.CENTER
-                    setPadding(dp(7), dp(3), dp(7), dp(3))
-                    background = makeCardBg(0x551E293B.toInt(), 0x18FFFFFF, 7, 1)
+                    setPadding(dp(7), dp(2), dp(7), dp(2))
+                    background = makeCardBg(0x551E293B.toInt(), 0x18FFFFFF, 6, 1)
                     layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        dp(48),
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply {
                         if (idx > 0) marginStart = dp(4)
@@ -680,12 +743,12 @@ class MainActivity : AppCompatActivity() {
                 }
                 val lbl = TextView(this@MainActivity).apply {
                     text = sName
-                    textSize = 9f
+                    textSize = 8.5f
                     setTextColor(0xFF94A3B8.toInt())
                 }
                 val valTv = TextView(this@MainActivity).apply {
                     text = "--:--"
-                    textSize = 11f
+                    textSize = 10.5f
                     typeface = Typeface.DEFAULT_BOLD
                     fontFeatureSettings = "tnum"
                     setTextColor(Color.WHITE)
@@ -700,12 +763,12 @@ class MainActivity : AppCompatActivity() {
             setOnFocusChangeListener { v, hasFocus ->
                 val accent = presets[currentPresetIndex].accent
                 v.background = if (hasFocus) {
-                    makeCardBg(0xEB132334.toInt(), accent, 12, 2)
+                    makeCardBg(0xEB132334.toInt(), accent, 10, 2)
                 } else {
                     makeCardBg(
-                        if (isNightTheme) 0xCC0D1824.toInt() else 0xF2FFFFFF.toInt(),
-                        if (isNightTheme) 0x38FFFFFF else 0xFFCBD5E1.toInt(),
-                        12,
+                        if (isNightTheme) 0xC80D1824.toInt() else 0xF2FFFFFF.toInt(),
+                        if (isNightTheme) 0x2EFFFFFF else 0xFFCBD5E1.toInt(),
+                        10,
                         1
                     )
                 }
@@ -753,7 +816,7 @@ class MainActivity : AppCompatActivity() {
                 cell.background = makeCardBg(
                     (accent and 0x00FFFFFF) or 0x38000000,
                     accent,
-                    7,
+                    6,
                     1
                 )
                 lbl.setTextColor(if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt())
@@ -762,7 +825,7 @@ class MainActivity : AppCompatActivity() {
                 cell.background = makeCardBg(
                     if (isNightTheme) 0x551E293B.toInt() else 0xFFE2E8F0.toInt(),
                     if (isNightTheme) 0x18FFFFFF else 0xFFCBD5E1.toInt(),
-                    7,
+                    6,
                     1
                 )
                 lbl.setTextColor(if (isNightTheme) 0xFF94A3B8.toInt() else 0xFF475569.toInt())
@@ -784,48 +847,10 @@ class MainActivity : AppCompatActivity() {
                 }
             )
             tab.background = when {
-                selected -> makeCardBg(0xD91E293B.toInt(), if (focused) accent else 0x44FFFFFF, 8, if (focused) 2 else 1)
-                focused -> makeCardBg(0x991E293B.toInt(), accent, 8, 2)
+                selected -> makeCardBg(0xD91E293B.toInt(), if (focused) accent else 0x44FFFFFF, 7, if (focused) 2 else 1)
+                focused -> makeCardBg(0x991E293B.toInt(), accent, 7, 2)
                 else -> null
             }
-        }
-    }
-
-    private fun makeTopIconButton(label: String, iconRes: Int, tint: Int, onClick: () -> Unit): LinearLayout {
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            isFocusable = true
-            isFocusableInTouchMode = false
-            setPadding(dp(7), dp(4), dp(7), dp(4))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { marginStart = dp(3) }
-
-            val iv = ImageView(this@MainActivity).apply {
-                setImageDrawable(tintedVector(iconRes, tint, 15))
-                layoutParams = LinearLayout.LayoutParams(dp(17), dp(17))
-            }
-            val tv = TextView(this@MainActivity).apply {
-                text = label
-                textSize = 9f
-                setTextColor(if (isNightTheme) 0xFFCBD5E1.toInt() else 0xFF334155.toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = dp(2) }
-            }
-            addView(iv)
-            addView(tv)
-
-            setOnFocusChangeListener { v, hasFocus ->
-                val accent = presets[currentPresetIndex].accent
-                iv.setImageDrawable(tintedVector(iconRes, if (hasFocus) accent else tint, 15))
-                v.background = if (hasFocus) makeCardBg(0xB8162B3B.toInt(), accent, 10, 2) else null
-                animateCardAndIcon(v, iv, hasFocus)
-            }
-            setOnClickListener { onClick() }
         }
     }
 
@@ -861,7 +886,7 @@ class MainActivity : AppCompatActivity() {
         ambientAnimator?.cancel()
         val evaluator = android.animation.ArgbEvaluator()
         ambientAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
-            duration = 260L
+            duration = 240L
             interpolator = settleInterpolator
             addUpdateListener { anim ->
                 val f = anim.animatedValue as Float
@@ -879,17 +904,29 @@ class MainActivity : AppCompatActivity() {
         val activeNetwork = cm?.activeNetwork
         val caps = cm?.getNetworkCapabilities(activeNetwork)
 
-        val connected = caps != null && (
-            caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
-            )
-        val isEth = caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
-        val iconColor = when {
-            !connected -> 0xFFF87171.toInt()
-            isEth -> 0xFF38BDF8.toInt()
-            else -> 0xFFCBD5E1.toInt()
+        val isEthernet = caps?.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) == true
+        val isWifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+
+        when {
+            isEthernet -> {
+                val color = 0xFF38BDF8.toInt()
+                networkIcon.setImageDrawable(tintedVector(R.drawable.ic_nova_ethernet, color, 13))
+                networkLabelText.text = "KABLOLU (ETH)"
+                networkLabelText.setTextColor(color)
+            }
+            isWifi -> {
+                val color = 0xFF34D399.toInt()
+                networkIcon.setImageDrawable(tintedVector(R.drawable.ic_nova_wifi, color, 13))
+                networkLabelText.text = "WI-FI"
+                networkLabelText.setTextColor(color)
+            }
+            else -> {
+                val color = 0xFFF87171.toInt()
+                networkIcon.setImageDrawable(tintedVector(R.drawable.ic_nova_wifi, color, 13))
+                networkLabelText.text = "BAĞLANTI YOK"
+                networkLabelText.setTextColor(color)
+            }
         }
-        networkIcon.setImageDrawable(tintedVector(R.drawable.ic_nova_wifi, iconColor, 15))
     }
 
     private fun toggleSearchBar() {
@@ -938,7 +975,7 @@ class MainActivity : AppCompatActivity() {
 
         activeDialog?.dismiss()
         activeDialog = AlertDialog.Builder(this)
-            .setTitle("Nova Türkiye v6.2 — Gebze Kontrol Paneli")
+            .setTitle("Nova Premium v6.4 — Gebze Kontrol Paneli")
             .setItems(options) { d, which ->
                 val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                 when (which) {
@@ -1083,17 +1120,17 @@ class MainActivity : AppCompatActivity() {
             .scaleX(if (hasFocus) 1.045f else 1.0f)
             .scaleY(if (hasFocus) 1.045f else 1.0f)
             .translationZ(if (hasFocus) dp(5).toFloat() else 0f)
-            .setDuration(if (hasFocus) 140L else 100L)
+            .setDuration(if (hasFocus) 130L else 95L)
             .setInterpolator(if (hasFocus) springInterpolator else settleInterpolator)
             .start()
 
         iconView?.let { iv ->
             iv.animate().cancel()
             iv.animate()
-                .scaleX(if (hasFocus) 1.07f else 1.0f)
-                .scaleY(if (hasFocus) 1.07f else 1.0f)
-                .translationY(if (hasFocus) -dp(2).toFloat() else 0f)
-                .setDuration(if (hasFocus) 150L else 100L)
+                .scaleX(if (hasFocus) 1.06f else 1.0f)
+                .scaleY(if (hasFocus) 1.06f else 1.0f)
+                .translationY(if (hasFocus) -dp(1).toFloat() else 0f)
+                .setDuration(if (hasFocus) 140L else 95L)
                 .setInterpolator(if (hasFocus) springInterpolator else settleInterpolator)
                 .start()
         }
@@ -1106,22 +1143,6 @@ class MainActivity : AppCompatActivity() {
             setColor(fillColor)
             setStroke(dp(strokeDp), strokeColor)
         }
-    }
-
-    private fun makeSpecularGradientCardBg(colors: IntArray, strokeColor: Int, radiusDp: Int, strokeDp: Int = 1): Drawable {
-        val base = GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(radiusDp).toFloat()
-            setStroke(dp(strokeDp), strokeColor)
-        }
-        val topSheen = GradientDrawable(
-            GradientDrawable.Orientation.TOP_BOTTOM,
-            intArrayOf(0x1CFFFFFF, 0x00FFFFFF)
-        ).apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = dp(radiusDp).toFloat()
-        }
-        return LayerDrawable(arrayOf(base, topSheen))
     }
 
     private fun brandMoodColorFor(pkg: String): Int {
@@ -1139,20 +1160,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun brandGradientFor(pkg: String): IntArray {
-        val p = pkg.lowercase()
-        return when {
-            p.contains("youtube") -> intArrayOf(0xE8321116.toInt(), 0xE8160E14.toInt())
-            p.contains("netflix") -> intArrayOf(0xE8361014.toInt(), 0xE8160E13.toInt())
-            p.contains("amazon") || p.contains("prime") -> intArrayOf(0xE80F2A3E.toInt(), 0xE80C1722.toInt())
-            p.contains("disney") -> intArrayOf(0xE8142147.toInt(), 0xE80B1221.toInt())
-            p.contains("spotify") -> intArrayOf(0xE80D2E20.toInt(), 0xE80B171A.toInt())
-            p.contains("exxen") -> intArrayOf(0xE833270C.toInt(), 0xE817130A.toInt())
-            p.contains("trt") || p.contains("tabii") -> intArrayOf(0xE8380E18.toInt(), 0xE8180A10.toInt())
-            else -> intArrayOf(0xE812202C.toInt(), 0xE80B141D.toInt())
-        }
-    }
-
     private fun applyTheme() {
         val theme = presets[currentPresetIndex]
         isNightTheme = currentPresetIndex != 5
@@ -1167,6 +1174,8 @@ class MainActivity : AppCompatActivity() {
 
         val primaryText = if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt()
         val secondaryText = if (isNightTheme) 0xFF94A3B8.toInt() else 0xFF475569.toInt()
+        val glassFill = if (isNightTheme) 0xC80D1824.toInt() else 0xF2FFFFFF.toInt()
+        val glassStroke = if (isNightTheme) 0x2EFFFFFF else 0xFFCBD5E1.toInt()
 
         brandTopText.setTextColor(primaryText)
         brandSubText.setTextColor(secondaryText)
@@ -1176,18 +1185,28 @@ class MainActivity : AppCompatActivity() {
         weatherTemp.setTextColor(primaryText)
         weatherCity.setTextColor(secondaryText)
         prayerNextTitle.setTextColor(primaryText)
-        prayerCard.background = makeCardBg(
-            if (isNightTheme) 0xCC0D1824.toInt() else 0xF2FFFFFF.toInt(),
-            if (isNightTheme) 0x38FFFFFF else 0xFFCBD5E1.toInt(),
-            12,
+
+        topCommandDock.background = makeCardBg(glassFill, glassStroke, 10, 1)
+        clockHeroCard.background = makeCardBg(glassFill, glassStroke, 10, 1)
+        prayerCard.background = makeCardBg(glassFill, glassStroke, 10, 1)
+        statusIconsRow.background = makeCardBg(
+            if (isNightTheme) 0x441E293B.toInt() else 0xFFE2E8F0.toInt(),
+            if (isNightTheme) 0x22FFFFFF else 0xFFCBD5E1.toInt(),
+            7,
             1
         )
-        topSearchPill.background = makeCardBg(
-            if (isNightTheme) 0xB80E1B26.toInt() else 0xE6FFFFFF.toInt(),
-            if (isNightTheme) 0x33FFFFFF else 0xFFCBD5E1.toInt(),
-            16, 1
-        )
-        topSearchPillText.setTextColor(secondaryText)
+
+        for (i in 0 until topCommandDock.childCount) {
+            val child = topCommandDock.getChildAt(i)
+            if (child is LinearLayout && child !== statusIconsRow) {
+                for (j in 0 until child.childCount) {
+                    val sub = child.getChildAt(j)
+                    if (sub is TextView) {
+                        sub.setTextColor(if (isNightTheme) 0xFFE2E8F0.toInt() else 0xFF1E293B.toInt())
+                    }
+                }
+            }
+        }
 
         updateGebzePrayerTick()
         updateNetworkBadge()
@@ -1294,18 +1313,18 @@ class MainActivity : AppCompatActivity() {
                 setPadding(dp(12), dp(6), dp(14), dp(6))
                 isFocusable = true
                 isFocusableInTouchMode = false
-                layoutParams = RecyclerView.LayoutParams(dp(156), dp(46)).apply {
+                layoutParams = RecyclerView.LayoutParams(dp(160), dp(42)).apply {
                     marginEnd = dp(8)
-                    topMargin = dp(2)
-                    bottomMargin = dp(2)
+                    topMargin = dp(1)
+                    bottomMargin = dp(1)
                 }
             }
             val icon = ImageView(this@MainActivity).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                layoutParams = LinearLayout.LayoutParams(dp(22), dp(22))
+                layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
             }
             val title = TextView(this@MainActivity).apply {
-                textSize = 12.5f
+                textSize = 12f
                 typeface = Typeface.DEFAULT_BOLD
                 maxLines = 1
                 ellipsize = TextUtils.TruncateAt.END
@@ -1325,23 +1344,23 @@ class MainActivity : AppCompatActivity() {
             holder.icon.setImageDrawable(app.icon)
             holder.title.text = app.label
 
-            val cardGrad = if (isNightTheme) brandGradientFor(app.packageName) else intArrayOf(Color.WHITE, 0xFFF1F5F9.toInt())
-            val normalStroke = if (isNightTheme) 0x26FFFFFF else 0xFFCBD5E1.toInt()
-            val normalText = if (isNightTheme) Color.WHITE else 0xFF0F172A.toInt()
+            val normalFill = if (isNightTheme) 0xE6F8FAFC.toInt() else 0xF5FFFFFF.toInt()
+            val normalStroke = if (isNightTheme) 0xCCFFFFFF.toInt() else 0xFFCBD5E1.toInt()
+            val normalText = 0xFF0F172A.toInt()
             val moodColor = brandMoodColorFor(app.packageName)
 
             holder.title.setTextColor(normalText)
-            holder.row.background = makeSpecularGradientCardBg(cardGrad, normalStroke, 10, 1)
+            holder.row.background = makeCardBg(normalFill, normalStroke, 8, 1)
             holder.row.scaleX = 1.0f
             holder.row.scaleY = 1.0f
 
             holder.row.setOnFocusChangeListener { v, hasFocus ->
                 if (hasFocus) {
-                    v.background = makeSpecularGradientCardBg(cardGrad, moodColor, 10, 2)
-                    holder.title.setTextColor(Color.WHITE)
+                    v.background = makeCardBg(Color.WHITE, moodColor, 8, 2)
+                    holder.title.setTextColor(Color.BLACK)
                     transitionAmbientGlow(moodColor)
                 } else {
-                    v.background = makeSpecularGradientCardBg(cardGrad, normalStroke, 10, 1)
+                    v.background = makeCardBg(normalFill, normalStroke, 8, 1)
                     holder.title.setTextColor(normalText)
                 }
                 animateCardAndIcon(v, holder.icon, hasFocus)
@@ -1366,12 +1385,12 @@ class MainActivity : AppCompatActivity() {
             val card = FrameLayout(this@MainActivity).apply {
                 isFocusable = true
                 isFocusableInTouchMode = false
-                setPadding(dp(12), dp(10), dp(12), dp(10))
+                setPadding(dp(12), dp(8), dp(12), dp(8))
                 layoutParams = RecyclerView.LayoutParams(
                     RecyclerView.LayoutParams.MATCH_PARENT,
-                    dp(68)
+                    dp(64)
                 ).apply {
-                    setMargins(dp(5), dp(5), dp(5), dp(5))
+                    setMargins(dp(4), dp(4), dp(4), dp(4))
                 }
             }
             val icon = ImageView(this@MainActivity).apply {
@@ -1391,29 +1410,20 @@ class MainActivity : AppCompatActivity() {
             holder.icon.setImageDrawable(app.icon)
             holder.card.contentDescription = app.label
 
-            val normalCardGrad = if (isNightTheme) {
-                intArrayOf(0xD9111F2C.toInt(), 0xD90B141D.toInt())
-            } else {
-                intArrayOf(0xF2FFFFFF.toInt(), 0xF2F1F5F9.toInt())
-            }
-            val normalStroke = if (isNightTheme) 0x24FFFFFF else 0xFFCBD5E1.toInt()
+            val normalFill = if (isNightTheme) 0xDC111E2B.toInt() else 0xF2FFFFFF.toInt()
+            val normalStroke = if (isNightTheme) 0x55FFFFFF else 0xFFCBD5E1.toInt()
             val moodColor = brandMoodColorFor(app.packageName)
 
-            holder.card.background = makeSpecularGradientCardBg(normalCardGrad, normalStroke, 10, 1)
+            holder.card.background = makeCardBg(normalFill, normalStroke, 8, 1)
             holder.card.scaleX = 1.0f
             holder.card.scaleY = 1.0f
 
             holder.card.setOnFocusChangeListener { v, hasFocus ->
                 if (hasFocus) {
-                    v.background = makeSpecularGradientCardBg(
-                        intArrayOf(0xEB172B3C.toInt(), 0xEB0E1B26.toInt()),
-                        moodColor,
-                        10,
-                        2
-                    )
+                    v.background = makeCardBg(0xF21B3247.toInt(), moodColor, 8, 2)
                     transitionAmbientGlow(moodColor)
                 } else {
-                    v.background = makeSpecularGradientCardBg(normalCardGrad, normalStroke, 10, 1)
+                    v.background = makeCardBg(normalFill, normalStroke, 8, 1)
                 }
                 animateCardAndIcon(v, holder.icon, hasFocus)
             }
@@ -1458,24 +1468,24 @@ class MainActivity : AppCompatActivity() {
 
             val activeBmp = sceneWallpaper
             if (activeBmp != null) {
-                val scrim = if (isDark) 0xA8050D14.toInt() else 0x94F8FAFC.toInt()
+                val scrim = if (isDark) 0x9E050D14.toInt() else 0x8EF8FAFC.toInt()
                 drawCoverBitmap(canvas, activeBmp, w, h, scrim)
             }
 
             paint.style = Paint.Style.FILL
             paint.shader = RadialGradient(
-                w * 0.14f, h * 0.18f, w * 0.52f,
+                w * 0.14f, h * 0.18f, w * 0.50f,
                 intArrayOf(glowCenterColor, 0x00000000),
                 null, Shader.TileMode.CLAMP
             )
-            canvas.drawCircle(w * 0.14f, h * 0.18f, w * 0.52f, paint)
+            canvas.drawCircle(w * 0.14f, h * 0.18f, w * 0.50f, paint)
 
             paint.shader = RadialGradient(
-                w * 0.86f, h * 0.85f, w * 0.42f,
-                intArrayOf((glowColor and 0x00FFFFFF) or 0x22000000, 0x00000000),
+                w * 0.86f, h * 0.85f, w * 0.40f,
+                intArrayOf((glowColor and 0x00FFFFFF) or 0x20000000, 0x00000000),
                 null, Shader.TileMode.CLAMP
             )
-            canvas.drawCircle(w * 0.86f, h * 0.85f, w * 0.42f, paint)
+            canvas.drawCircle(w * 0.86f, h * 0.85f, w * 0.40f, paint)
             paint.shader = null
         }
     }
