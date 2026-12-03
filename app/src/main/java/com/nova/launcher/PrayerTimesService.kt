@@ -11,6 +11,36 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
+data class CityLocation(
+    val id: String,
+    val displayName: String,
+    val lat: Double,
+    val lon: Double,
+    val diyMethod: Int = 13
+) {
+    companion object {
+        val locations = listOf(
+            CityLocation("gebze", "Gebze", 40.8028, 29.4307, 13),
+            CityLocation("darica", "Darıca", 40.7692, 29.3753, 13),
+            CityLocation("izmit", "İzmit (Kocaeli)", 40.7654, 29.9408, 13),
+            CityLocation("istanbul", "İstanbul", 41.0082, 28.9784, 13),
+            CityLocation("ankara", "Ankara", 39.9334, 32.8597, 13),
+            CityLocation("izmir", "İzmir", 38.4237, 27.1428, 13),
+            CityLocation("bursa", "Bursa", 40.1885, 29.0610, 13),
+            CityLocation("konya", "Konya", 37.8746, 32.4932, 13),
+            CityLocation("antalya", "Antalya", 36.8969, 30.7133, 13),
+            CityLocation("trabzon", "Trabzon", 41.0027, 39.7168, 13),
+            CityLocation("gaziantep", "Gaziantep", 37.0662, 37.3833, 13),
+            CityLocation("diyarbakir", "Diyarbakır", 37.9144, 40.2306, 13)
+        )
+
+        val DEFAULT = locations.first()
+
+        fun byId(id: String?): CityLocation =
+            locations.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: DEFAULT
+    }
+}
+
 data class PrayerSchedule(
     val district: String,
     val dateKey: String,
@@ -26,16 +56,14 @@ data class NextPrayerStatus(
     val currentLabel: String,
     val nextName: String,
     val nextTime: String,
-    val countdownText: String
+    val countdownText: String,
+    val approachingSoon: Boolean
 )
 
 object PrayerTimesService {
 
-    private const val GEBZE_LAT = 40.8028
-    private const val GEBZE_LON = 29.4307
-
-    suspend fun getGebzePrayerTimes(context: Context): PrayerSchedule? = withContext(Dispatchers.IO) {
-        val prefs = context.getSharedPreferences("nova_prayer_cache", Context.MODE_PRIVATE)
+    suspend fun getPrayerTimes(context: Context, location: CityLocation): PrayerSchedule? = withContext(Dispatchers.IO) {
+        val prefs = context.getSharedPreferences("nova_prayer_cache_${location.id}", Context.MODE_PRIVATE)
         val todayKey = SimpleDateFormat("dd-MM-yyyy", Locale.US).format(Date())
 
         val cachedDate = prefs.getString("date_key", null)
@@ -47,16 +75,16 @@ object PrayerTimesService {
             val aksam = prefs.getString("aksam", null)
             val yatsi = prefs.getString("yatsi", null)
             if (imsak != null && gunes != null && ogle != null && ikindi != null && aksam != null && yatsi != null) {
-                return@withContext PrayerSchedule("Gebze", todayKey, imsak, gunes, ogle, ikindi, aksam, yatsi)
+                return@withContext PrayerSchedule(location.displayName, todayKey, imsak, gunes, ogle, ikindi, aksam, yatsi)
             }
         }
 
         try {
-            val url = "https://api.aladhan.com/v1/timings/$todayKey?latitude=$GEBZE_LAT&longitude=$GEBZE_LON&method=13"
-            val raw = httpGet(url) ?: return@withContext loadFallbackCache(prefs)
+            val url = "https://api.aladhan.com/v1/timings/$todayKey?latitude=${location.lat}&longitude=${location.lon}&method=${location.diyMethod}"
+            val raw = httpGet(url) ?: return@withContext loadFallbackCache(prefs, location.displayName)
             val root = JSONObject(raw)
             val timings = root.optJSONObject("data")?.optJSONObject("timings")
-                ?: return@withContext loadFallbackCache(prefs)
+                ?: return@withContext loadFallbackCache(prefs, location.displayName)
 
             val imsak = cleanTime(timings.optString("Fajr", "06:34"))
             val gunes = cleanTime(timings.optString("Sunrise", "08:04"))
@@ -75,13 +103,13 @@ object PrayerTimesService {
                 .putString("yatsi", yatsi)
                 .apply()
 
-            PrayerSchedule("Gebze", todayKey, imsak, gunes, ogle, ikindi, aksam, yatsi)
+            PrayerSchedule(location.displayName, todayKey, imsak, gunes, ogle, ikindi, aksam, yatsi)
         } catch (_: Exception) {
-            loadFallbackCache(prefs)
+            loadFallbackCache(prefs, location.displayName)
         }
     }
 
-    private fun loadFallbackCache(prefs: android.content.SharedPreferences): PrayerSchedule? {
+    private fun loadFallbackCache(prefs: android.content.SharedPreferences, displayName: String): PrayerSchedule? {
         val dateKey = prefs.getString("date_key", "") ?: ""
         val imsak = prefs.getString("imsak", null) ?: return null
         val gunes = prefs.getString("gunes", null) ?: return null
@@ -89,7 +117,7 @@ object PrayerTimesService {
         val ikindi = prefs.getString("ikindi", null) ?: return null
         val aksam = prefs.getString("aksam", null) ?: return null
         val yatsi = prefs.getString("yatsi", null) ?: return null
-        return PrayerSchedule("Gebze", dateKey, imsak, gunes, ogle, ikindi, aksam, yatsi)
+        return PrayerSchedule(displayName, dateKey, imsak, gunes, ogle, ikindi, aksam, yatsi)
     }
 
     private fun cleanTime(raw: String): String =
@@ -118,7 +146,8 @@ object PrayerTimesService {
                     currentLabel = activeName,
                     nextName = name,
                     nextTime = timeStr,
-                    countdownText = formatDuration(diff)
+                    countdownText = formatDuration(diff),
+                    approachingSoon = diff in 1..900
                 )
             }
             activeName = name
@@ -130,7 +159,8 @@ object PrayerTimesService {
             currentLabel = "Yatsı",
             nextName = "İmsak",
             nextTime = schedule.imsak,
-            countdownText = formatDuration(diff)
+            countdownText = formatDuration(diff),
+            approachingSoon = diff in 1..900
         )
     }
 
@@ -159,7 +189,7 @@ object PrayerTimesService {
             conn = (URL(urlString).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 6000
                 readTimeout = 6000
-                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.5")
+                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.8")
             }
             if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                 conn.inputStream.bufferedReader().use { it.readText() }
