@@ -26,8 +26,8 @@ class AppRepository(private val context: Context) {
 
     private val featuredKeywords = listOf(
         "youtube", "netflix", "amazon.avod", "primevideo", "disney",
-        "spotify", "kodi", "stremio", "vlc", "iptv", "tivimate",
-        "exxen", "blutv", "gain", "tod", "bein", "tabii", "plex"
+        "spotify", "exxen", "bein", "tod", "tivibu", "blutv",
+        "gain", "tabii", "trt", "kodi", "stremio", "vlc", "iptv", "plex"
     )
 
     fun getPinnedPackages(): Set<String> =
@@ -52,7 +52,7 @@ class AppRepository(private val context: Context) {
     fun setSavedWallpaperIndex(index: Int) { prefs.edit().putInt("wallpaper_scene_index", index).apply() }
 
     fun getAppGroup(packageName: String): String =
-        prefs.getString("group_$packageName", "Genel") ?: "Genel"
+        prefs.getString("group_$packageName", "Medya") ?: "Medya"
 
     fun setAppGroup(packageName: String, group: String) {
         prefs.edit().putString("group_$packageName", group).apply()
@@ -97,7 +97,7 @@ class AppRepository(private val context: Context) {
 
     fun exportBackupJson(): String {
         val root = JSONObject()
-        root.put("version", "6.0.0-Signature")
+        root.put("version", "6.2.0-Turkiye")
         root.put("kidsMode", isKidsModeEnabled())
         root.put("autoTheme", isAutoThemeEnabled())
         root.put("adaptiveAmbient", isAdaptiveAmbientEnabled())

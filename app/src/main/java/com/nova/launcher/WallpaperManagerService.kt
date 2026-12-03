@@ -21,33 +21,38 @@ object WallpaperManagerService {
     val scenes = listOf(
         WallpaperScene(
             id = "none",
-            title = "Stüdyo Gradyanı",
+            title = "Ay Yıldız Stüdyo Gradyanı",
             url = ""
         ),
         WallpaperScene(
-            id = "aurora_peaks",
-            title = "4K Kuzey Işıkları",
-            url = "https://images.unsplash.com/photo-1531366936337-7c912a4589a7?auto=format&fit=crop&w=3840&q=85"
+            id = "istanbul_bosphorus_night",
+            title = "4K İstanbul Boğazı & Köprü",
+            url = "https://images.unsplash.com/photo-1524231757912-21f4fe3a7200?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
-            id = "cyber_horizon",
-            title = "4K Gece Ufku",
-            url = "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?auto=format&fit=crop&w=3840&q=85"
+            id = "cappadocia_balloons",
+            title = "4K Kapadokya Şafağı",
+            url = "https://images.unsplash.com/photo-1641128324972-af3212f0f6bd?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
-            id = "deep_nebula",
-            title = "4K Derin Nebula",
-            url = "https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=3840&q=85"
+            id = "sultanahmet_mosque",
+            title = "4K Sultanahmet & Ayasofya",
+            url = "https://images.unsplash.com/photo-1541432901042-2d8bd64b4a9b?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
-            id = "alpine_lake",
-            title = "4K Alp Zirvesi",
-            url = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=3840&q=85"
+            id = "galata_golden_horn",
+            title = "4K Galata & Haliç",
+            url = "https://images.unsplash.com/photo-1527838832700-5059252407fa?auto=format&fit=crop&w=3840&q=85"
         ),
         WallpaperScene(
-            id = "studio_abstract",
-            title = "4K Stüdyo Dalga",
-            url = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=3840&q=85"
+            id = "pamukkale_travertines",
+            title = "4K Pamukkale Travertenleri",
+            url = "https://images.unsplash.com/photo-1589561454226-796a8aa89b05?auto=format&fit=crop&w=3840&q=85"
+        ),
+        WallpaperScene(
+            id = "karadeniz_yayla",
+            title = "4K Karadeniz Yaylaları",
+            url = "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=3840&q=85"
         )
     )
 
@@ -55,7 +60,7 @@ object WallpaperManagerService {
         val scene = scenes.getOrNull(index) ?: return@withContext null
         if (scene.id == "none" || scene.url.isBlank()) return@withContext null
 
-        val cacheDir = File(context.cacheDir, "nova_4k_wallpapers").apply { mkdirs() }
+        val cacheDir = File(context.cacheDir, "nova_4k_turkiye").apply { mkdirs() }
         val targetFile = File(cacheDir, "${scene.id}.jpg")
 
         if (!targetFile.exists() || targetFile.length() < 10_000L) {
@@ -76,7 +81,7 @@ object WallpaperManagerService {
                 connectTimeout = 9000
                 readTimeout = 15000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "NovaLauncherTV/6.0")
+                setRequestProperty("User-Agent", "NovaLauncherTurkiye/6.2")
             }
             if (conn.responseCode == HttpURLConnection.HTTP_OK) {
                 conn.inputStream.use { input ->

@@ -17,21 +17,12 @@ data class WeatherInfo(
 object WeatherService {
     suspend fun fetchCurrentWeather(): WeatherInfo? = withContext(Dispatchers.IO) {
         try {
-            var city = "Darıca"
-            var lat = 40.7747
-            var lon = 29.4008
+            // Gebze, Kocaeli koordinatları
+            val city = "Gebze"
+            val lat = 40.8028
+            val lon = 29.4307
 
-            val geoRaw = httpGet("https://ipwho.is/")
-            if (geoRaw != null) {
-                val geoJson = JSONObject(geoRaw)
-                if (geoJson.optBoolean("success", false)) {
-                    city = geoJson.optString("city", city).ifBlank { city }
-                    lat = geoJson.optDouble("latitude", lat)
-                    lon = geoJson.optDouble("longitude", lon)
-                }
-            }
-
-            val weatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&timezone=auto"
+            val weatherUrl = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,weather_code&timezone=Europe%2FIstanbul"
             val weatherRaw = httpGet(weatherUrl) ?: return@withContext null
             val weatherJson = JSONObject(weatherRaw)
             val current = weatherJson.optJSONObject("current") ?: return@withContext null
